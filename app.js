@@ -1,4 +1,4 @@
-import { firebaseConfig, appCheckSiteKey } from "./config.js?v=9";
+import { firebaseConfig, appCheckSiteKey } from "./config.js?v=10";
 
 const V = "13.4.0";
 const $ = id => document.getElementById(id);
@@ -453,25 +453,63 @@ async function start() {
   });
 
   // ---------- Spracheingabe ----------
+  // Aufnahme mit dem Mikrofon, die KI schreibt mit und macht daraus Artikel mit Mengen.
+  // Ohne KI: Spracherkennung des Browsers als Notlösung.
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (SR) {
-    $("micBtn").hidden = false;
-    let rec = null;
-    $("micBtn").addEventListener("click", () => {
-      if (rec) { rec.stop(); return; }
-      rec = new SR(); rec.lang = "de-CH"; rec.interimResults = false; rec.maxAlternatives = 1;
-      $("micBtn").classList.add("on"); $("name").placeholder = "Ich höre zu …";
-      rec.onresult = ev => {
-        const said = ev.results[0][0].transcript || "";
-        const parts = said.split(/,|\bund\b|\bsowie\b/i).map(x => x.trim()).filter(Boolean);
-        parts.forEach(x => add(x.charAt(0).toUpperCase() + x.slice(1)));
-        if (parts.length) toast(`${parts.length === 1 ? "«" + parts[0] + "»" : parts.length + " Artikel"} hinzugefügt`, []);
-      };
-      rec.onerror = ev => { if (ev.error === "not-allowed") toast("Kein Zugriff aufs Mikrofon. Bitte in den Einstellungen erlauben.", []); };
-      rec.onend = () => { rec = null; $("micBtn").classList.remove("on"); $("name").placeholder = "Artikel, z.B. Milch"; };
-      try { rec.start(); } catch { rec = null; $("micBtn").classList.remove("on"); }
-    });
+  const canRec = !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
+  let recorder = null, recStop = null;
+  const micOn = on => { $("micBtn").classList.toggle("on", on); $("name").placeholder = on ? "Ich höre zu … zum Beenden nochmals tippen" : "Artikel, z.B. Milch"; };
+  const blobB64 = b => new Promise((res, rej) => { const r = new FileReader(); r.onloadend = () => res(String(r.result).split(",")[1]); r.onerror = rej; r.readAsDataURL(b); });
+  function addSpoken(list) {
+    const ok = (Array.isArray(list) ? list : []).filter(x => x && typeof x.name === "string" && x.name.trim()).slice(0, 20);
+    ok.forEach(x => add(x.name.trim(), String(x.menge || "").trim()));
+    toast(ok.length ? (ok.length === 1 ? `«${ok[0].name.trim()}» hinzugefügt` : `${ok.length} Artikel hinzugefügt: ${ok.map(x => x.name.trim()).join(", ")}`) : "Ich habe keinen Artikel verstanden. Bitte nochmals.", []);
   }
+  const SPEECH_PROMPT = "Du hilfst bei einem Schweizer Einkaufszettel. In der Aufnahme sagt jemand auf Deutsch oder Schweizerdeutsch, was gekauft werden soll. Mache daraus Artikel: name ist der Artikel auf Hochdeutsch mit grossem Anfangsbuchstaben (z.B. \"Rüebli\" bleibt \"Rüebli\", \"Anke\" wird \"Butter\"), menge die genannte Menge kurz geschrieben (z.B. \"2 l\", \"500 g\", \"3 Stück\") oder leer. Füllwörter wie \"wir brauchen noch\" ignorieren. Antworte nur mit JSON: Array von {\"name\": string, \"menge\": string}. Wenn nichts verständlich ist: [].";
+  if ((models.length && canRec) || SR) $("micBtn").hidden = false;
+  $("micBtn").addEventListener("click", async () => {
+    if (recStop) { recStop(); return; }
+    if (models.length && canRec) {
+      let st;
+      try { st = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+      catch { toast("Kein Zugriff aufs Mikrofon. Bitte in den Einstellungen des Handys erlauben.", []); return; }
+      const type = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg"].find(t => MediaRecorder.isTypeSupported?.(t)) || "";
+      const chunks = [];
+      try { recorder = type ? new MediaRecorder(st, { mimeType: type }) : new MediaRecorder(st); } catch { st.getTracks().forEach(t => t.stop()); toast("Aufnahme wird hier nicht unterstützt.", []); return; }
+      recorder.ondataavailable = e => { if (e.data?.size) chunks.push(e.data); };
+      const limit = setTimeout(() => recStop?.(), 15000);
+      recStop = () => { clearTimeout(limit); recStop = null; try { recorder.stop(); } catch {} };
+      recorder.onstop = async () => {
+        st.getTracks().forEach(t => t.stop()); micOn(false);
+        const mime = (recorder.mimeType || type || "audio/mp4").split(";")[0];
+        recorder = null;
+        const blob = new Blob(chunks, { type: mime });
+        if (blob.size < 2000) { toast("Die Aufnahme war zu kurz. Tippe aufs Mikrofon, sprich und tippe dann nochmals.", []); return; }
+        $("name").placeholder = "Wird verstanden …";
+        try {
+          const r = await askAI([SPEECH_PROMPT, { inlineData: { data: await blobB64(blob), mimeType: mime } }]);
+          let j = null; try { j = JSON.parse(r.response.text()); } catch {}
+          addSpoken(j);
+        } catch (err) {
+          console.error(err);
+          toast(/overload/i.test(String(err)) ? "Die KI ist gerade überlastet. Bitte gleich nochmals." : "Das hat nicht geklappt. Bitte nochmals versuchen.", []);
+        } finally { $("name").placeholder = "Artikel, z.B. Milch"; }
+      };
+      recorder.start(); micOn(true);
+      return;
+    }
+    // Notlösung ohne KI
+    const rec = new SR(); rec.lang = "de-CH"; rec.interimResults = false; rec.maxAlternatives = 1;
+    recStop = () => { recStop = null; try { rec.stop(); } catch {} };
+    micOn(true);
+    rec.onresult = ev => {
+      const said = ev.results[0][0].transcript || "";
+      addSpoken(said.split(/,|\bund\b|\bsowie\b/i).map(x => x.trim()).filter(Boolean).map(x => ({ name: x.charAt(0).toUpperCase() + x.slice(1), menge: "" })));
+    };
+    rec.onerror = ev => { if (ev.error === "not-allowed") toast("Kein Zugriff aufs Mikrofon. Bitte in den Einstellungen erlauben.", []); };
+    rec.onend = () => { recStop = null; micOn(false); };
+    try { rec.start(); } catch { recStop = null; micOn(false); }
+  });
 
   // ---------- Rezept-Zutaten übernehmen ----------
   let recItems = [];

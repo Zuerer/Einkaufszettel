@@ -1,4 +1,4 @@
-import { firebaseConfig } from "./config.js";
+import { firebaseConfig, appCheckSiteKey } from "./config.js";
 
 const V = "13.4.0";
 const $ = id => document.getElementById(id);
@@ -24,13 +24,16 @@ if (!firebaseConfig.apiKey || firebaseConfig.apiKey.startsWith("HIER")) {
 }
 
 async function start() {
-  const [{ initializeApp }, A, F, AI] = await Promise.all([
+  const [{ initializeApp }, A, F, AI, AC] = await Promise.all([
     import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),
     import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`),
     import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`),
     import(`https://www.gstatic.com/firebasejs/${V}/firebase-ai.js`).catch(() => null),
+    appCheckSiteKey && !appCheckSiteKey.startsWith("HIER") ? import(`https://www.gstatic.com/firebasejs/${V}/firebase-app-check.js`).catch(() => null) : null,
   ]);
   const app = initializeApp(firebaseConfig);
+  // App Check schützt die KI vor Missbrauch (Firebase verlangt das für AI Logic)
+  try { if (AC) AC.initializeAppCheck(app, { provider: new AC.ReCaptchaEnterpriseProvider(appCheckSiteKey), isTokenAutoRefreshEnabled: true }); } catch (e) { console.error(e); }
   const auth = A.getAuth(app);
   auth.languageCode = "de";
   let model = null;
@@ -245,7 +248,7 @@ async function start() {
       $("picks").onclick = e => { const b = e.target.closest("[data-pick]"); if (!b) return; const x = list[+b.dataset.pick]; add(x.name.trim()); b.remove(); toast(`«${x.name.trim()}» hinzugefügt`, []); if (!$("picks").children.length) $("scan").close(); };
     } catch (err) {
       console.error(err);
-      scanMsg(/quota|429|RESOURCE_EXHAUSTED/i.test(String(err)) ? "Für heute sind die Gratis-Erkennungen aufgebraucht. Bitte später nochmals." : "Die Erkennung hat nicht geklappt. Bitte nochmals versuchen.");
+      scanMsg(/quota|429|RESOURCE_EXHAUSTED/i.test(String(err)) ? "Für heute sind die Gratis-Erkennungen aufgebraucht. Bitte später nochmals." : /app.?check|401|403/i.test(String(err)) ? "Die Foto-Erkennung ist noch nicht freigeschaltet (App Check)." : "Die Erkennung hat nicht geklappt. Bitte nochmals versuchen.");
     } finally { $("snap").disabled = false; }
   }
   $("snap").addEventListener("click", () => { if (!stream || !$("vid").videoWidth) { scanMsg("Die Kamera läuft nicht. Wähle stattdessen ein Bild."); return; } recognize(frameBlob()); });

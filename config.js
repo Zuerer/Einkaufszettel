@@ -8,3 +8,6 @@ export const firebaseConfig = {
   messagingSenderId: "29150883990",
   appId: "1:29150883990:web:0a7261fbf88c88b5ff52b7"
 };
+
+// reCAPTCHA-Enterprise-Schlüssel (Google Cloud Fraud Defense) für Firebase App Check (öffentlich, nicht geheim)
+export const appCheckSiteKey = "6Lez-UwuAAAAAHl52-o5uvz6MkX1bmJTDCmRl2Cz";

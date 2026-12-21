@@ -1,4 +1,4 @@
-import { firebaseConfig, appCheckSiteKey } from "./config.js?v=7";
+import { firebaseConfig, appCheckSiteKey } from "./config.js?v=8";
 
 const V = "13.4.0";
 const $ = id => document.getElementById(id);
@@ -204,7 +204,16 @@ async function start() {
   $("undo").addEventListener("click", () => { lastDel.forEach(put); lastDel = []; $("toast").classList.remove("on"); });
 
   // ---------- Strichcode scannen ----------
-  let stream = null, scanTimer = null, detector = null;
+  let stream = null, scanTimer = null, detector = null, scanDet = null;
+  async function tickScan() {
+    clearTimeout(scanTimer);
+    if (!stream || !$("still").hidden) return;
+    try {
+      const codes = scanDet ? await scanDet.detect($("vid")) : [];
+      if (codes.length) { found(codes[0].rawValue); return; }
+    } catch {}
+    scanTimer = setTimeout(tickScan, 250);
+  }
   const scanMsg = t => { $("scanMsg").textContent = t; };
   async function getDetector() {
     if (detector) return detector;
@@ -235,19 +244,21 @@ async function start() {
     const w = v.videoWidth, h = v.videoHeight, k = Math.min(1, 1600 / Math.max(w, h));
     c.width = Math.round(w * k); c.height = Math.round(h * k);
     c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
-    return c.toDataURL("image/jpeg", 0.88).split(",")[1];
+    const url = c.toDataURL("image/jpeg", 0.88);
+    $("still").src = url; $("still").hidden = false;
+    return url.split(",")[1];
   }
   function fileB64(file) {
     return new Promise((res, rej) => {
       const img = new Image(), url = URL.createObjectURL(file);
-      img.onload = () => { const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", 0.88).split(",")[1]); };
+      img.onload = () => { const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); const d = c.toDataURL("image/jpeg", 0.88); $("still").src = d; $("still").hidden = false; res(d.split(",")[1]); };
       img.onerror = rej; img.src = url;
     });
   }
   async function recognize(b64) {
     if (!models.length) { scanMsg("Die Foto-Erkennung ist noch nicht eingeschaltet (Firebase AI Logic)."); return; }
     clearTimeout(scanTimer); scanTimer = null; $("vid").pause?.();
-    $("picks").innerHTML = ""; scanMsg("Foto wird erkannt …"); $("snap").disabled = true;
+    $("picks").innerHTML = ""; scanMsg("Foto wird erkannt …"); $("snap").disabled = true; $("scan").classList.add("busy");
     try {
       const r = await askAI([PROMPT, { inlineData: { data: b64, mimeType: "image/jpeg" } }]);
       let list = []; try { list = JSON.parse(r.response.text()); } catch {}
@@ -259,9 +270,13 @@ async function start() {
     } catch (err) {
       console.error(err);
       scanMsg(/overload/i.test(String(err)) ? "Die KI von Google ist gerade überlastet. Bitte in einer Minute nochmals versuchen." : /quota|429|RESOURCE_EXHAUSTED/i.test(String(err)) ? "Die Gratis-Erkennungen sind gerade aufgebraucht. Bitte später nochmals." : /app.?check|401|403/i.test(String(err)) ? "Die Foto-Erkennung ist noch nicht freigeschaltet (App Check)." : "Die Erkennung hat nicht geklappt. Bitte nochmals versuchen.");
-    } finally { $("snap").disabled = false; if (stream) { $("vid").play?.().catch(() => {}); } }
+    } finally { $("snap").disabled = false; $("scan").classList.remove("busy"); }
   }
-  $("snap").addEventListener("click", () => { if (!stream || !$("vid").videoWidth) { scanMsg("Die Kamera läuft nicht. Wähle stattdessen ein Bild."); return; } recognize(frameBlob()); });
+  $("snap").addEventListener("click", () => {
+    if (!$("still").hidden) { $("still").hidden = true; $("picks").innerHTML = ""; scanMsg("Produkt in den Rahmen halten und auslösen."); if (stream) { $("vid").play?.().catch(() => {}); tickScan(); return; } }
+    if (!stream || !$("vid").videoWidth) { scanMsg("Die Kamera läuft nicht. Wähle stattdessen ein Bild aus der Galerie."); return; }
+    recognize(frameBlob());
+  });
   $("pick").addEventListener("change", async e => { const f = e.target.files?.[0]; e.target.value = ""; if (f) recognize(await fileB64(f)); });
   async function found(code) {
     stopScan();
@@ -278,23 +293,15 @@ async function start() {
     }
   }
   $("scanBtn").addEventListener("click", async () => {
-    scanMsg("Kamera wird gestartet …"); $("picks").innerHTML = "";
+    scanMsg("Kamera wird gestartet …"); $("picks").innerHTML = ""; $("still").hidden = true;
     $("scan").showModal();
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw new Error("nocam");
-      const [det, st] = await Promise.all([getDetector().catch(() => null), navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false })]);
+      const [det, st] = await Promise.all([getDetector().catch(() => null), navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })]);
       if (!$("scan").open) { st.getTracks().forEach(t => t.stop()); return; }
       stream = st; $("vid").srcObject = st; await $("vid").play();
-      scanMsg("Halte den Strichcode in den Rahmen oder tippe auf «Foto erkennen».");
-      const tick = async () => {
-        if (!stream) return;
-        try {
-          const codes = det ? await det.detect($("vid")) : [];
-          if (codes.length) { found(codes[0].rawValue); return; }
-        } catch {}
-        scanTimer = setTimeout(tick, 250);
-      };
-      tick();
+      scanMsg("Produkt in den Rahmen halten und auslösen. Strichcodes werden automatisch erkannt.");
+      scanDet = det; tickScan();
     } catch (err) {
       console.error(err);
       stopScan();

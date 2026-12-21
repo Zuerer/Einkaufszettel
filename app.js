@@ -1,9 +1,37 @@
-import { firebaseConfig, appCheckSiteKey } from "./config.js?v=8";
+import { firebaseConfig, appCheckSiteKey } from "./config.js?v=9";
 
 const V = "13.4.0";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const QUICK = ["Milch", "Brot", "Eier", "Butter", "Käse", "Äpfel", "Bananen", "Tomaten", "Kaffee", "Joghurt", "Teigwaren", "WC-Papier"];
+// Kategorien in der Reihenfolge, wie man meist durch den Laden geht
+const CATS = [
+  ["obst", "Obst & Gemüse", "apfel äpfel banane birne orange mandarin zitrone limette traube beere erdbeer himbeer heidelbeer kiwi mango ananas melone pfirsich aprikose zwetschg pflaume kirsche avocado tomate gurke salat rüebli karotte kartoffel zwiebel knoblauch lauch peperoni paprika zucchetti zucchini aubergine broccoli brokkoli blumenkohl kohl spinat pilz champignon fenchel sellerie radiesch kürbis mais ingwer kräuter petersilie basilikum schnittlauch rucola nüsslisalat obst gemüse"],
+  ["brot", "Brot & Backwaren", "brot zopf gipfeli croissant brötchen weggli bürli toast baguette knäcke zwieback kuchen wähe"],
+  ["milch", "Milch, Käse & Eier", "milch joghurt jogurt quark rahm sahne butter käse mozzarella parmesan gruyère emmentaler raclette mascarpone frischkäse hüttenkäse ei eier kefir margarine"],
+  ["fleisch", "Fleisch & Fisch", "fleisch poulet huhn hähnchen rind schwein kalb lamm hack gehacktes wurst cervelat salami schinken speck aufschnitt fisch lachs thon thunfisch crevetten garnelen geschnetzeltes plätzli steak bratwurst tofu"],
+  ["vorrat", "Vorrat & Gewürze", "teigwaren pasta spaghetti nudeln penne reis risotto couscous mehl zucker salz pfeffer öl essig gewürz bouillon brühe konserve tomatensauce passata senf ketchup mayonnaise honig konfitüre marmelade müesli müsli cornflakes haferflocken linsen bohnen kichererbsen kaffee tee kakao backpulver hefe nüsse mandeln"],
+  ["tk", "Tiefkühl", "tiefkühl tk glace eis pizza pommes frites spinat tiefgefroren"],
+  ["getraenke", "Getränke", "wasser mineral sprudel saft orangensaft apfelsaft cola fanta sprite eistee limonade bier wein prosecco champagner red bull energy sirup getränk"],
+  ["suess", "Süsses & Snacks", "schokolade schoggi chips snack guetzli kekse biscuit bonbon gummibär riegel popcorn nuss cracker apéro"],
+  ["haushalt", "Haushalt & Drogerie", "wc-papier toilettenpapier klopapier haushaltpapier küchenpapier taschentücher abwasch spülmittel tabs geschirr waschmittel weichspüler putzmittel reiniger schwamm abfallsack kehrichtsack müllbeutel alufolie frischhaltefolie backpapier batterie zahnpasta zahnbürste shampoo duschgel seife deo windeln binden tampons rasier creme sonnencreme medikament"],
+  ["sonst", "Sonstiges", ""],
+];
+const CAT_IDS = CATS.map(c => c[0]);
+const catName = id => (CATS.find(c => c[0] === id) || CATS[CATS.length - 1])[1];
+function catOf(name) {
+  // Der längste passende Begriff gewinnt (z.B. «Zahnpasta» vor «Pasta»); kurze Wörter nur als ganzes Wort
+  const n = " " + name.toLowerCase().replace(/[^a-zäöüéèàç0-9-]+/g, " ") + " ";
+  let best = "", len = 0;
+  for (const [id, , words] of CATS) for (const w of words.split(" ")) {
+    if (!w || w.length <= len) continue;
+    if (w.length <= 3 ? n.includes(" " + w + " ") : n.includes(w)) { best = id; len = w.length; }
+  }
+  return best;
+}
+const keyOf = n => n.toLowerCase().trim().replace(/[^a-z0-9äöüéèàç]+/g, "_").slice(0, 60);
+const chf = v => "CHF " + (Math.round(v * 100) / 100).toFixed(2);
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const APP_URL = location.origin + location.pathname.replace(/index\.html$/, "");
 
 function show(view) {
@@ -47,6 +75,10 @@ async function start() {
       catch (e) { last = e; if (!/429|503|500|404|overload|unavailable|not found|RESOURCE_EXHAUSTED/i.test(String(e))) throw e; }
     }
     throw last;
+  }
+  async function askJSON(prompt) {
+    const r = await askAI([prompt]);
+    try { return JSON.parse(r.response.text()); } catch { return null; }
   }
   let fdb;
   try { fdb = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) }); }
@@ -99,6 +131,13 @@ async function start() {
 
   // ---------- Daten ----------
   let me = "", meName = "", list = null, items = new Map(), unsubItems = null, unsubLists = null, editing = null, lastDel = [], tt, loaded = false;
+  let meta = { tabs: ["Einkauf"], freq: {}, spent: [] }, firstSnap = true, unseen = 0;
+  let curTab = ""; try { curTab = localStorage.getItem("ez-tab") || ""; } catch {}
+  const tabs = () => (Array.isArray(meta.tabs) && meta.tabs.length ? meta.tabs : ["Einkauf"]);
+  const tabOf = it => (it.tab && tabs().includes(it.tab) ? it.tab : tabs()[0]);
+  const activeTab = () => (tabs().includes(curTab) ? curTab : tabs()[0]);
+  const metaRef = () => F.doc(itemsCol(), "_meta");
+  const saveMeta = data => F.setDoc(metaRef(), data, { merge: true }).catch(fail);
   const itemsCol = () => F.collection(fdb, "lists", list.id, "items");
   const fail = () => { $("note").textContent = "Speichern hat nicht geklappt. Bitte Verbindung prüfen."; };
   const put = it => { items.set(it.id, it); render(); F.setDoc(F.doc(itemsCol(), it.id), it).catch(fail); };
@@ -131,9 +170,21 @@ async function start() {
 
   function subscribeItems() {
     unsubItems?.();
+    firstSnap = true;
     unsubItems = F.onSnapshot(itemsCol(), snap => {
       const m = new Map();
-      snap.docs.forEach(d => { const x = d.data(); if (x?.name) m.set(d.id, { ...x, id: d.id }); });
+      snap.docs.forEach(d => {
+        const x = d.data();
+        if (d.id === "_meta") { meta = { tabs: ["Einkauf"], freq: {}, spent: [], ...x }; return; }
+        if (x?.name) m.set(d.id, { ...x, id: d.id });
+      });
+      if (!firstSnap && !snap.metadata.hasPendingWrites) {
+        for (const ch of snap.docChanges()) {
+          const x = ch.doc.data();
+          if (ch.type === "added" && ch.doc.id !== "_meta" && x?.name && x.byMail && x.byMail !== me) notify(`${x.by || "Jemand"} hat «${x.name}» eingetragen`);
+        }
+      }
+      if (!snap.metadata.fromCache) firstSnap = false;
       items = m; loaded = true;
       $("note").textContent = "Wird live mit der Familie geteilt" + (snap.metadata.fromCache ? " (gerade offline, wird nachgeholt)." : ".");
       render();
@@ -146,25 +197,49 @@ async function start() {
     const txt = editing === it.id
       ? `<span class="txt"><input id="e-${id}" value="${esc(it.name)}${it.qty ? " · " + esc(it.qty) : ""}" aria-label="Artikel bearbeiten"></span>`
       : `<span class="txt" data-edit="${id}">${esc(it.name)}${it.qty ? `<em>${esc(it.qty)}</em>` : ""}${it.by && it.byMail !== me ? `<small>${esc(it.by)}</small>` : ""}${it.done ? "" : shops(it.name)}</span>`;
-    return `<li class="${it.done ? "done" : ""}"><button class="chk" data-t="${id}" aria-label="${it.done ? "Wieder offen" : "Abhaken"}: ${esc(it.name)}"><span>${it.done ? "✓" : ""}</span></button>${txt}<button class="del" data-d="${id}" aria-label="Löschen: ${esc(it.name)}">×</button></li>`;
+    const price = it.done ? `<input class="price" id="p-${id}" data-p="${id}" inputmode="decimal" placeholder="CHF" aria-label="Preis für ${esc(it.name)}" value="${it.price ? esc(Number(it.price).toFixed(2)) : ""}">` : "";
+    return `<li class="${it.done ? "done" : ""}"><button class="chk" data-t="${id}" aria-label="${it.done ? "Wieder offen" : "Abhaken"}: ${esc(it.name)}"><span>${it.done ? "✓" : ""}</span></button>${txt}${price}<button class="del" data-d="${id}" aria-label="Löschen: ${esc(it.name)}">×</button></li>`;
   }
   function shops(name) {
     const q = encodeURIComponent(name);
     return `<span class="shops"><a class="shop coop" href="https://www.coop.ch/de/search/?text=${q}" target="_blank" rel="noopener" aria-label="${esc(name)} bei Coop suchen">Coop</a><a class="shop migros" href="https://www.migros.ch/de/search?query=${q}" target="_blank" rel="noopener" aria-label="${esc(name)} bei Migros suchen">Migros</a></span>`;
   }
   function render() {
-    const all = [...items.values()];
-    const open = all.filter(i => !i.done).sort((a, b) => a.at - b.at);
+    const tab = activeTab();
+    const allTabs = [...items.values()];
+    const all = allTabs.filter(i => tabOf(i) === tab);
+    const open = all.filter(i => !i.done);
     const done = all.filter(i => i.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
-    $("open").innerHTML = open.map(row).join("");
+    // Reiter
+    const tb = tabs();
+    $("tabs").innerHTML = tb.length > 1 ? tb.map(t => { const n = allTabs.filter(i => !i.done && tabOf(i) === t).length; return `<button type="button" role="tab" data-tab="${esc(t)}" aria-selected="${t === tab}">${esc(t)}${n ? `<span class="n">${n}</span>` : ""}</button>`; }).join("") : "";
+    // Offene Artikel nach Kategorie
+    const groups = CAT_IDS.map(c => [c, open.filter(i => (i.cat || catOf(i.name) || "sonst") === c).sort((a, b) => a.at - b.at)]).filter(g => g[1].length);
+    $("open").innerHTML = groups.map(([c, list]) => (groups.length > 1 ? `<li class="cath"><h3 class="cat">${esc(catName(c))}</h3></li>` : "") + list.map(row).join("")).join("");
     $("done").innerHTML = done.map(row).join("");
+    const sum = done.reduce((a, i) => a + (Number(i.price) || 0), 0);
+    $("sum").textContent = sum ? "· " + chf(sum) : "";
     $("doneH").hidden = !done.length; $("clear").hidden = !done.length;
     $("empty").hidden = !loaded || all.length > 0;
     $("count").innerHTML = !loaded ? "" : open.length ? `<b>${open.length}</b> Artikel offen` : all.length ? "<b>Alles im Korb!</b>" : "";
     $("sub").textContent = open.length ? "Was brauchen wir noch?" : "Was brauchen wir?";
+    // Häufige Artikel als Schnellauswahl
     const have = new Set(open.map(i => i.name.toLowerCase()));
-    $("chips").innerHTML = QUICK.filter(q => !have.has(q.toLowerCase())).map(q => `<button type="button" data-q="${esc(q)}">+ ${esc(q)}</button>`).join("");
+    const fav = Object.values(meta.freq || {}).filter(f => f && f.name && f.n > 0).sort((a, b) => b.n - a.n).map(f => f.name);
+    const pick = [...new Set([...fav, ...(fav.length < 6 ? QUICK : [])])].filter(q => !have.has(q.toLowerCase())).slice(0, 14);
+    $("chips").innerHTML = pick.map(q => `<button type="button" data-q="${esc(q)}">+ ${esc(q)}</button>`).join("");
+    // Ausgaben
+    const sp = (Array.isArray(meta.spent) ? meta.spent : []).filter(x => x && x.total > 0).sort((a, b) => (b.at || 0) - (a.at || 0));
+    $("spentBox").hidden = !sp.length;
+    const month = today().slice(0, 7);
+    const mt = sp.filter(x => (x.d || "").startsWith(month)).reduce((a, x) => a + x.total, 0);
+    $("spentMonth").textContent = mt ? `· diesen Monat ${chf(mt)}` : "";
+    $("spent").innerHTML = sp.slice(0, 12).map(x => `<li><span>${esc((x.d || "").split("-").reverse().join("."))} · ${esc(x.tab || "")}${x.n ? ` · ${esc(x.n)} Artikel` : ""}</span><b>${esc(chf(x.total))}</b></li>`).join("");
     if (editing) { const e = document.getElementById("e-" + editing); if (e && document.activeElement !== e) { e.focus(); e.setSelectionRange(e.value.length, e.value.length); } }
+    renderTabList();
+  }
+  function renderTabList() {
+    $("tabList").innerHTML = tabs().map((t, i) => `<li><span>${esc(t)}${i === 0 ? ' <span class="tag">· Hauptliste</span>' : ""}</span>${i > 0 ? `<button class="link" type="button" data-rmtab="${esc(t)}">Entfernen</button>` : ""}</li>`).join("");
   }
   function renderMembers() {
     if (!list) return;
@@ -176,9 +251,21 @@ async function start() {
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   function add(name, qty) {
     name = name.trim(); qty = (qty || "").trim(); if (!name || !list) return;
-    const ex = [...items.values()].find(i => i.name.toLowerCase() === name.toLowerCase());
-    if (ex) { put({ ...ex, done: false, doneAt: 0, qty: qty || ex.qty, at: ex.done ? Date.now() : ex.at }); return; }
-    put({ id: uid(), name, qty, done: false, doneAt: 0, at: Date.now(), by: meName, byMail: me });
+    const tab = activeTab();
+    const ex = [...items.values()].find(i => i.name.toLowerCase() === name.toLowerCase() && tabOf(i) === tab);
+    if (ex) { put({ ...ex, done: false, doneAt: 0, price: 0, qty: qty || ex.qty, at: ex.done ? Date.now() : ex.at }); return; }
+    const it = { id: uid(), name, qty, done: false, doneAt: 0, at: Date.now(), by: meName, byMail: me, tab, cat: catOf(name) };
+    put(it);
+    if (!it.cat) guessCat(it.id, name);
+  }
+  // Unbekannte Artikel lässt die KI einer Kategorie zuordnen
+  async function guessCat(id, name) {
+    if (!models.length) return;
+    try {
+      const j = await askJSON(`Ordne den Einkaufsartikel «${name}» einer dieser Kategorien zu: ${CATS.map(c => c[0] + " = " + c[1]).join("; ")}. Antworte nur mit JSON {"cat": "<id>"}.`);
+      const c = j && CAT_IDS.includes(j.cat) ? j.cat : "sonst";
+      const it = items.get(id); if (it && !it.cat) put({ ...it, cat: c });
+    } catch (e) { console.error(e); }
   }
   const split = v => { const m = v.split(/\s*·\s*/); return { name: m[0] || "", qty: m.slice(1).join(" ") }; };
   function toast(msg, l) { lastDel = l; $("undo").hidden = !l.length; $("tmsg").textContent = msg; $("toast").classList.add("on"); clearTimeout(tt); tt = setTimeout(() => $("toast").classList.remove("on"), 5000); }
@@ -188,7 +275,14 @@ async function start() {
   $("vList").addEventListener("click", e => {
     if (e.target.closest("a")) return;
     const t = e.target.closest("[data-t]"), d = e.target.closest("[data-d]"), ed = e.target.closest("[data-edit]");
-    if (t) { const it = items.get(t.dataset.t); if (it) put({ ...it, done: !it.done, doneAt: it.done ? 0 : Date.now() }); }
+    const tb = e.target.closest("[data-tab]");
+    if (tb) { curTab = tb.dataset.tab; try { localStorage.setItem("ez-tab", curTab); } catch {} render(); return; }
+    if (e.target.closest("[data-p]")) return;
+    if (t) {
+      const it = items.get(t.dataset.t); if (!it) return;
+      put({ ...it, done: !it.done, doneAt: it.done ? 0 : Date.now() });
+      if (!it.done) saveMeta({ freq: { [keyOf(it.name)]: { n: F.increment(1), name: it.name } } });
+    }
     else if (d) { const it = items.get(d.dataset.d); if (it) { drop(it.id); toast(`«${it.name}» gelöscht`, [it]); } }
     else if (ed) { editing = ed.dataset.edit; render(); }
   });
@@ -198,9 +292,27 @@ async function start() {
     if (save && e && it) { const { name, qty } = split(e.value); if (name.trim() && (name.trim() !== it.name || qty.trim() !== (it.qty || ""))) { put({ ...it, name: name.trim(), qty: qty.trim() }); return; } }
     render();
   }
+  document.addEventListener("change", e => {
+    const p = e.target.closest?.("[data-p]"); if (!p) return;
+    const it = items.get(p.dataset.p); if (!it) return;
+    const v = parseFloat(String(p.value).replace(",", ".").replace(/[^0-9.]/g, ""));
+    put({ ...it, price: isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : 0 });
+  });
+  document.addEventListener("keydown", e => { if (e.target.dataset?.p && e.key === "Enter") e.target.blur(); });
   document.addEventListener("keydown", e => { if (e.target.id?.startsWith("e-")) { if (e.key === "Enter") finishEdit(true); if (e.key === "Escape") finishEdit(false); } });
   document.addEventListener("focusout", e => { if (e.target.id?.startsWith("e-")) setTimeout(() => finishEdit(true), 0); });
-  $("clear").addEventListener("click", () => { const d = [...items.values()].filter(i => i.done); d.forEach(i => drop(i.id)); toast(`${d.length} erledigte gelöscht`, d); });
+  $("clear").addEventListener("click", () => {
+    const tab = activeTab();
+    const d = [...items.values()].filter(i => i.done && tabOf(i) === tab);
+    const total = Math.round(d.reduce((a, i) => a + (Number(i.price) || 0), 0) * 100) / 100;
+    if (total > 0) {
+      const sp = (Array.isArray(meta.spent) ? meta.spent : []).slice(-59);
+      sp.push({ d: today(), at: Date.now(), tab, total, n: d.length, by: meName });
+      meta.spent = sp; saveMeta({ spent: sp });
+    }
+    d.forEach(i => drop(i.id));
+    toast(`${d.length} erledigte gelöscht${total ? ", Einkauf über " + chf(total) + " gespeichert" : ""}`, d);
+  });
   $("undo").addEventListener("click", () => { lastDel.forEach(put); lastDel = []; $("toast").classList.remove("on"); });
 
   // ---------- Strichcode scannen ----------
@@ -248,10 +360,10 @@ async function start() {
     $("still").src = url; $("still").hidden = false;
     return url.split(",")[1];
   }
-  function fileB64(file) {
+  function fileB64(file, quiet) {
     return new Promise((res, rej) => {
       const img = new Image(), url = URL.createObjectURL(file);
-      img.onload = () => { const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); const d = c.toDataURL("image/jpeg", 0.88); $("still").src = d; $("still").hidden = false; res(d.split(",")[1]); };
+      img.onload = () => { const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); const d = c.toDataURL("image/jpeg", 0.88); if (!quiet) { $("still").src = d; $("still").hidden = false; } res(d.split(",")[1]); };
       img.onerror = rej; img.src = url;
     });
   }
@@ -309,6 +421,88 @@ async function start() {
     }
   });
   $("scan").addEventListener("close", stopScan);
+
+  // ---------- Listen verwalten ----------
+  $("tabForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const n = $("tabName").value.trim().slice(0, 30); if (!n) return;
+    if (tabs().some(t => t.toLowerCase() === n.toLowerCase())) { $("tabName").value = ""; return; }
+    meta.tabs = [...tabs(), n]; saveMeta({ tabs: meta.tabs });
+    $("tabName").value = ""; curTab = n; try { localStorage.setItem("ez-tab", n); } catch {} render();
+  });
+  $("tabList").addEventListener("click", e => {
+    const b = e.target.closest("[data-rmtab]"); if (!b) return;
+    const t = b.dataset.rmtab, main = tabs()[0];
+    // Artikel der entfernten Liste wandern in die Hauptliste
+    [...items.values()].filter(i => i.tab === t).forEach(i => put({ ...i, tab: main }));
+    meta.tabs = tabs().filter(x => x !== t); saveMeta({ tabs: meta.tabs }); render();
+  });
+
+  // ---------- Hinweise, wenn jemand etwas einträgt ----------
+  function notify(text) {
+    toast(text, []);
+    if (document.hidden) {
+      unseen++; navigator.setAppBadge?.(unseen).catch?.(() => {});
+      try { if ("Notification" in window && Notification.permission === "granted") navigator.serviceWorker?.ready.then(r => r.showNotification("Einkaufszettel", { body: text, icon: "icon-192.png", tag: "ez" })).catch(() => {}); } catch {}
+    }
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && unseen) { unseen = 0; navigator.clearAppBadge?.().catch?.(() => {}); } });
+  if ("Notification" in window && Notification.permission === "default") $("notifBtn").hidden = false;
+  $("notifBtn").addEventListener("click", async () => {
+    try { const p = await Notification.requestPermission(); $("notifBtn").hidden = true; $("invMsg").textContent = p === "granted" ? "Hinweise sind erlaubt." : "Hinweise wurden nicht erlaubt."; } catch {}
+  });
+
+  // ---------- Spracheingabe ----------
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (SR) {
+    $("micBtn").hidden = false;
+    let rec = null;
+    $("micBtn").addEventListener("click", () => {
+      if (rec) { rec.stop(); return; }
+      rec = new SR(); rec.lang = "de-CH"; rec.interimResults = false; rec.maxAlternatives = 1;
+      $("micBtn").classList.add("on"); $("name").placeholder = "Ich höre zu …";
+      rec.onresult = ev => {
+        const said = ev.results[0][0].transcript || "";
+        const parts = said.split(/,|\bund\b|\bsowie\b/i).map(x => x.trim()).filter(Boolean);
+        parts.forEach(x => add(x.charAt(0).toUpperCase() + x.slice(1)));
+        if (parts.length) toast(`${parts.length === 1 ? "«" + parts[0] + "»" : parts.length + " Artikel"} hinzugefügt`, []);
+      };
+      rec.onerror = ev => { if (ev.error === "not-allowed") toast("Kein Zugriff aufs Mikrofon. Bitte in den Einstellungen erlauben.", []); };
+      rec.onend = () => { rec = null; $("micBtn").classList.remove("on"); $("name").placeholder = "Artikel, z.B. Milch"; };
+      try { rec.start(); } catch { rec = null; $("micBtn").classList.remove("on"); }
+    });
+  }
+
+  // ---------- Rezept-Zutaten übernehmen ----------
+  let recItems = [];
+  $("recBtn").addEventListener("click", () => { $("recMsg").textContent = ""; $("recList").innerHTML = ""; $("recAdd").hidden = true; $("rec").showModal(); });
+  $("recForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const txt = $("recTxt").value.trim(), n = Math.max(1, Math.min(20, parseInt($("recN").value) || 4)), img = $("recImg").files?.[0];
+    if (!txt && !img) { $("recMsg").textContent = "Bitte ein Gericht eingeben, die Zutaten einfügen oder ein Bild wählen."; return; }
+    if (!models.length) { $("recMsg").textContent = "Die KI ist noch nicht eingeschaltet."; return; }
+    $("recMsg").textContent = "Zutaten werden gesucht …"; $("recGo").disabled = true; $("recList").innerHTML = ""; $("recAdd").hidden = true;
+    try {
+      const prompt = `Du hilfst bei einem Schweizer Einkaufszettel. Erstelle die Einkaufsliste für folgendes Gericht oder Rezept für ${n} Personen. Fasse gleiche Zutaten zusammen, verwende Schweizer Begriffe (z.B. Rahm, Rüebli, Poulet) und metrische Mengen. Grundzutaten wie Salz, Pfeffer, Öl und Wasser setze ans Ende mit "basis": true. Antworte nur mit JSON: Array von {"name": string, "menge": string, "basis": boolean}. Steht im Rezept eine andere Portionenzahl, rechne die Mengen auf ${n} Personen um.${img ? " Das Rezept ist auf dem Bild (z.B. Screenshot aus Cookidoo), lies die Zutatenliste davon ab." : ""}\n\n${txt.slice(0, 6000)}`;
+      const parts = img ? [prompt, { inlineData: { data: await fileB64(img, true), mimeType: "image/jpeg" } }] : [prompt];
+      const r = await askAI(parts);
+      let j = null; try { j = JSON.parse(r.response.text()); } catch {}
+      recItems = (Array.isArray(j) ? j : []).filter(x => x && typeof x.name === "string" && x.name.trim()).slice(0, 40);
+      if (!recItems.length) { $("recMsg").textContent = "Dazu habe ich keine Zutaten gefunden. Versuch es mit einem anderen Namen."; return; }
+      $("recMsg").textContent = "Wähle, was du noch kaufen musst:";
+      $("recList").innerHTML = recItems.map((x, i) => `<li><label><input type="checkbox" data-ri="${i}" ${x.basis ? "" : "checked"}> ${esc(x.name.trim())} <em>${esc(String(x.menge || "").trim())}</em></label></li>`).join("");
+      $("recAdd").hidden = false;
+    } catch (err) {
+      console.error(err);
+      $("recMsg").textContent = /overload/i.test(String(err)) ? "Die KI ist gerade überlastet. Bitte gleich nochmals versuchen." : "Das hat nicht geklappt. Bitte nochmals versuchen.";
+    } finally { $("recGo").disabled = false; }
+  });
+  $("recAdd").addEventListener("click", () => {
+    const sel = [...$("recList").querySelectorAll("[data-ri]:checked")].map(c => recItems[+c.dataset.ri]);
+    sel.forEach(x => add(x.name.trim(), String(x.menge || "").trim()));
+    $("rec").close(); $("recTxt").value = ""; $("recImg").value = "";
+    toast(`${sel.length} Zutaten hinzugefügt`, []);
+  });
 
   // ---------- Familie ----------
   $("famBtn").addEventListener("click", () => { renderMembers(); $("invMsg").textContent = ""; $("fam").showModal(); });

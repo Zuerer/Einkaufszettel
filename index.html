@@ -13,20 +13,26 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <header><div class="wrap">
   <div class="top">
     <h1>Einkaufszettel</h1>
-    <button id="famBtn" class="pill" type="button" hidden>Familie</button>
+    <button id="famBtn" class="pill" type="button" hidden>Familie &amp; Listen</button>
   </div>
   <p class="sub" id="sub">Was brauchen wir?</p>
   <form id="f" autocomplete="off" hidden>
-    <input id="name" placeholder="Artikel, z.B. Milch" aria-label="Artikel" enterkeyhint="done">
+    <div class="frow">
+      <input id="name" placeholder="Artikel, z.B. Milch" aria-label="Artikel" enterkeyhint="done">
+      <button id="add" type="submit">Dazu</button>
+    </div>
+    <div class="frow">
     <input id="qty" placeholder="Menge" aria-label="Menge">
-    <button id="scanBtn" type="button" aria-label="Produkt mit der Kamera erkennen" title="Produkt erkennen"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
-    <button id="add" type="submit">Dazu</button>
+    <button id="micBtn" class="ib" type="button" hidden aria-label="Artikel per Sprache eingeben" title="Sprechen"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <button id="recBtn" class="ib txtb" type="button" aria-label="Zutaten aus einem Rezept übernehmen">Rezept</button>
+    <button id="scanBtn" class="ib" type="button" aria-label="Produkt mit der Kamera erkennen" title="Produkt erkennen"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+    </div>
   </form>
   <div class="chips" id="chips"></div>
 </div></header>
@@ -61,10 +67,16 @@
   </section>
 
   <section id="vList" hidden>
+    <div class="tabs" id="tabs" role="tablist" aria-label="Listen"></div>
     <div class="bar"><span id="count"></span><button class="link" id="clear" type="button" hidden>Erledigte löschen</button></div>
     <ul id="open"></ul>
-    <h2 id="doneH" hidden>Im Korb</h2>
+    <h2 id="doneH" hidden>Im Korb <span id="sum"></span></h2>
     <ul id="done"></ul>
+    <details class="box" id="spentBox" hidden>
+      <summary>Ausgaben <span id="spentMonth"></span></summary>
+      <ul id="spent" class="spent"></ul>
+      <p class="small pad">Preise trägst du bei abgehakten Artikeln ein. Mit «Erledigte löschen» wird der Einkauf gespeichert.</p>
+    </details>
     <div class="empty" id="empty" hidden>
       <svg viewBox="0 0 120 90" aria-hidden="true"><path d="M8 14h14l12 46h58l10-34H28" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="42" cy="76" r="7" fill="currentColor"/><circle cx="84" cy="76" r="7" fill="currentColor"/></svg>
       Der Zettel ist leer. Tipp oben einen Artikel ein.
@@ -82,9 +94,21 @@
 </div></main>
 
 <dialog id="fam">
-  <form method="dialog" class="dhead"><h2 class="big">Familie</h2><button class="x" aria-label="Schliessen">×</button></form>
+  <form method="dialog" class="dhead"><h2 class="big">Einstellungen</h2><button class="x" aria-label="Schliessen">×</button></form>
+  
   <p class="small">Alle hier können den Zettel sehen und bearbeiten.</p>
   <ul id="members"></ul>
+  <h3 class="dsub">Listen</h3>
+  <ul id="tabList"></ul>
+  <form id="tabForm" class="col">
+    <label for="tabName">Neue Liste</label>
+    <input id="tabName" placeholder="z.B. Apotheke">
+    <button class="wide" type="submit">Liste hinzufügen</button>
+  </form>
+  <h3 class="dsub">Hinweise</h3>
+  <p class="small">Wenn jemand etwas einträgt, siehst du es sofort in der App.</p>
+  <button id="notifBtn" class="wide dark" type="button" hidden>Hinweise auf diesem Gerät erlauben</button>
+  <h3 class="dsub">Familie</h3>
   <form id="invForm" class="col">
     <label for="inv">Neues Mitglied per Mail einladen</label>
     <input id="inv" type="email" inputmode="email" placeholder="name@beispiel.ch">
@@ -92,6 +116,22 @@
   </form>
   <p id="invMsg" class="msg" role="status"></p>
   <div class="me"><span id="meTxt"></span><button id="logout" class="link" type="button">Abmelden</button></div>
+</dialog>
+
+<dialog id="rec">
+  <form method="dialog" class="dhead"><h2 class="big">Rezept übernehmen</h2><button class="x" aria-label="Schliessen">×</button></form>
+  <form id="recForm" class="col">
+    <label for="recTxt">Gericht oder Rezept</label>
+    <textarea id="recTxt" rows="4" placeholder="z.B. Zürcher Geschnetzeltes, oder die kopierte Zutatenliste hier einfügen"></textarea>
+    <label for="recImg">oder Screenshot / Foto vom Rezept (z.B. Cookidoo)</label>
+    <input id="recImg" type="file" accept="image/*">
+    <label for="recN">Für wie viele Personen?</label>
+    <input id="recN" type="number" inputmode="numeric" min="1" max="20" value="4">
+    <button id="recGo" class="wide" type="submit">Zutaten finden</button>
+  </form>
+  <p id="recMsg" class="msg" role="status"></p>
+  <ul id="recList" class="reclist"></ul>
+  <button id="recAdd" class="wide" type="button" hidden>Ausgewählte auf den Zettel</button>
 </dialog>
 
 <dialog id="scan" class="full">
@@ -114,6 +154,6 @@
 </dialog>
 
 <div id="toast" role="status"><span id="tmsg"></span><button id="undo" type="button">Rückgängig</button></div>
-<script type="module" src="app.js?v=8"></script>
+<script type="module" src="app.js?v=9"></script>
 </body>
 </html>

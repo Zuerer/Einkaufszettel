@@ -16,7 +16,7 @@ button{font:inherit;cursor:pointer;border:0;border-radius:10px;min-height:44px;c
 button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #ffb800;outline-offset:2px}
 #scanBtn{background:rgba(255,255,255,.22);color:#fff;width:48px;height:48px;flex:none;display:grid;place-items:center}
 #add{background:#1b1515;color:#fff;padding:0 18px;font-weight:600;height:48px}
-.pill{background:rgba(255,255,255,.2);color:#fff;padding:0 16px;border-radius:22px;font-weight:600}
+.pill{background:rgba(255,255,255,.2);color:#fff;padding:0 16px;border-radius:22px;font-weight:600;white-space:nowrap;font-size:14px;flex:none}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:0 0 16px;scrollbar-width:none}
 .chips:empty{padding:0}
 .chips button{flex:none;background:rgba(255,255,255,.18);color:#fff;padding:0 14px;font-size:15px;min-height:38px;border-radius:20px}
@@ -102,3 +102,33 @@ dialog.full::backdrop{background:#000}
 .shutter:disabled{opacity:.5}
 .busy .shutter span{background:var(--red)}
 @media(prefers-reduced-motion:reduce){.shutter span{transition:none}}
+
+/* Eingabe in zwei Zeilen */
+#f{flex-direction:column;gap:8px}
+.frow{display:flex;gap:8px}
+#f #qty{flex:1;width:auto}
+.ib{background:rgba(255,255,255,.22);color:#fff;width:48px;height:48px;flex:none;display:grid;place-items:center}
+.ib.txtb{width:auto;padding:0 14px;font-weight:600}
+#micBtn.on{background:#fff;color:var(--red)}
+/* Listen-Reiter */
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+.tabs:empty{display:none}
+.tabs button{flex:none;min-height:40px;padding:0 16px;border-radius:20px;background:var(--soft);border:1px solid var(--line);font-weight:600}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs .n{font-weight:500;opacity:.7;margin-left:4px}
+/* Kategorien */
+h3.cat{font-size:14px;font-weight:600;color:var(--mut);margin:18px 0 0;padding-bottom:4px;border-bottom:2px solid var(--line)}
+/* Preise */
+.price{width:92px;height:38px;font-size:16px;text-align:right;flex:none;padding:0 10px}
+#sum{color:var(--ink);font-weight:700}
+.spent li{min-height:44px;justify-content:space-between}
+summary #spentMonth{color:var(--mut);font-weight:500}
+/* Dialoge */
+.dsub{color:var(--ink);font-size:17px;margin:20px 0 4px}
+#tabList li{min-height:48px;justify-content:space-between}
+textarea{font:inherit;font-size:16px;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:10px;padding:10px 14px;resize:vertical}
+.reclist li{min-height:48px;gap:10px}
+.reclist label{display:flex;align-items:center;gap:12px;flex:1;margin:0;font-weight:500;min-height:44px}
+.reclist input{width:22px;height:22px;accent-color:var(--red)}
+.reclist em{font-style:normal;color:var(--mut);font-size:15px}
+li.cath{min-height:0;border:0;display:block}

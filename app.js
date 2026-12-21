@@ -1,4 +1,4 @@
-import { firebaseConfig, appCheckSiteKey } from "./config.js?v=6";
+import { firebaseConfig, appCheckSiteKey } from "./config.js?v=7";
 
 const V = "13.4.0";
 const $ = id => document.getElementById(id);
@@ -229,18 +229,18 @@ async function start() {
       return { name: brand && !name.toLowerCase().includes(brand.toLowerCase()) ? `${brand} ${name}` : name, qty: (p.quantity || "").trim() };
     } catch { return null; }
   }
-  const PROMPT = "Du hilfst bei einem Schweizer Einkaufszettel. Erkenne die Lebensmittel oder Haushaltsprodukte auf dem Foto. Antworte nur mit JSON: ein Array von höchstens 5 Objekten {\"name\": string, \"marke\": string}. name ist ein kurzer deutscher Artikelname, wie man ihn auf einen Einkaufszettel schreibt (z.B. \"Vollmilch\", \"Bananen\", \"Spaghetti\"), marke die sichtbare Marke oder leer. Wenn nichts erkennbar ist: [].";
+  const PROMPT = "Du hilfst bei einem Schweizer Einkaufszettel. Lies den Text auf den Verpackungen im Foto genau (Marke, Produktname, Sorte/Geschmack/Variante, Füllmenge) und benenne jedes erkennbare Produkt so exakt wie möglich, z.B. \"Red Bull Sugarfree 250 ml\", \"Emmi Caffè Latte Macchiato 230 ml\", \"M-Classic Vollmilch 1 l\". Rate nichts, was nicht sichtbar ist: Fehlt die Sorte oder Menge, lass sie weg. Bei unverpackter Ware (Obst, Gemüse) nimm den deutschen Namen, z.B. \"Bananen\". Antworte nur mit JSON: ein Array von höchstens 5 Objekten {\"name\": string, \"marke\": string, \"sorte\": string, \"menge\": string}. name ist der vollständige genaue Name inklusive Marke, Sorte und Menge. Wenn nichts erkennbar ist: [].";
   function frameBlob() {
     const v = $("vid"), c = document.createElement("canvas");
-    const w = v.videoWidth, h = v.videoHeight, k = Math.min(1, 1024 / Math.max(w, h));
+    const w = v.videoWidth, h = v.videoHeight, k = Math.min(1, 1600 / Math.max(w, h));
     c.width = Math.round(w * k); c.height = Math.round(h * k);
     c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
-    return c.toDataURL("image/jpeg", 0.8).split(",")[1];
+    return c.toDataURL("image/jpeg", 0.88).split(",")[1];
   }
   function fileB64(file) {
     return new Promise((res, rej) => {
       const img = new Image(), url = URL.createObjectURL(file);
-      img.onload = () => { const k = Math.min(1, 1024 / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", 0.8).split(",")[1]); };
+      img.onload = () => { const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", 0.88).split(",")[1]); };
       img.onerror = rej; img.src = url;
     });
   }
@@ -254,7 +254,7 @@ async function start() {
       list = (Array.isArray(list) ? list : []).filter(x => x && typeof x.name === "string" && x.name.trim()).slice(0, 5);
       if (!list.length) { scanMsg("Ich erkenne darauf kein Produkt. Versuch es näher oder mit mehr Licht."); return; }
       scanMsg("Tippe an, was auf den Zettel soll:");
-      $("picks").innerHTML = list.map((x, i) => `<button type="button" data-pick="${i}">+ ${esc(x.name.trim())}${x.marke ? ` <span class="small">(${esc(String(x.marke).trim())})</span>` : ""}</button>`).join("");
+      $("picks").innerHTML = list.map((x, i) => `<button type="button" data-pick="${i}">+ ${esc(x.name.trim())}</button>`).join("");
       $("picks").onclick = e => { const b = e.target.closest("[data-pick]"); if (!b) return; const x = list[+b.dataset.pick]; add(x.name.trim()); b.remove(); toast(`«${x.name.trim()}» hinzugefügt`, []); if (!$("picks").children.length) $("scan").close(); };
     } catch (err) {
       console.error(err);

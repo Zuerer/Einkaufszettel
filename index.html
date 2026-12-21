@@ -25,6 +25,7 @@
   <form id="f" autocomplete="off" hidden>
     <input id="name" placeholder="Artikel, z.B. Milch" aria-label="Artikel" enterkeyhint="done">
     <input id="qty" placeholder="Menge" aria-label="Menge">
+    <button id="scanBtn" type="button" aria-label="Produkt mit der Kamera erkennen" title="Produkt erkennen"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
     <button id="add" type="submit">Dazu</button>
   </form>
   <div class="chips" id="chips"></div>
@@ -91,6 +92,14 @@
   </form>
   <p id="invMsg" class="msg" role="status"></p>
   <div class="me"><span id="meTxt"></span><button id="logout" class="link" type="button">Abmelden</button></div>
+</dialog>
+
+<dialog id="scan">
+  <form method="dialog" class="dhead"><h2 class="big">Produkt erkennen</h2><button class="x" aria-label="Schliessen">×</button></form>
+  <div class="cam"><video id="vid" playsinline muted></video><div class="frame"></div></div>
+  <p id="scanMsg" class="msg" role="status">Halte den Strichcode in den Rahmen oder fotografiere das Produkt.</p>
+  <div class="row2"><button id="snap" class="wide" type="button">Foto erkennen</button><label class="file wide dark" for="pick">Bild wählen</label><input id="pick" type="file" accept="image/*" hidden></div>
+  <div id="picks" class="chips2"></div>
 </dialog>
 
 <div id="toast" role="status"><span id="tmsg"></span><button id="undo" type="button">Rückgängig</button></div>

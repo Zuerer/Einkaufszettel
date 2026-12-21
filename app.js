@@ -24,14 +24,17 @@ if (!firebaseConfig.apiKey || firebaseConfig.apiKey.startsWith("HIER")) {
 }
 
 async function start() {
-  const [{ initializeApp }, A, F] = await Promise.all([
+  const [{ initializeApp }, A, F, AI] = await Promise.all([
     import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`),
     import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`),
     import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`),
+    import(`https://www.gstatic.com/firebasejs/${V}/firebase-ai.js`).catch(() => null),
   ]);
   const app = initializeApp(firebaseConfig);
   const auth = A.getAuth(app);
   auth.languageCode = "de";
+  let model = null;
+  try { if (AI) model = AI.getGenerativeModel(AI.getAI(app, { backend: new AI.GoogleAIBackend() }), { model: "gemini-3.8-flash", generationConfig: { responseMimeType: "application/json" } }); } catch (e) { console.error(e); }
   let fdb;
   try { fdb = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) }); }
   catch { fdb = F.initializeFirestore(app, {}); }
@@ -129,8 +132,12 @@ async function start() {
     const id = esc(it.id);
     const txt = editing === it.id
       ? `<span class="txt"><input id="e-${id}" value="${esc(it.name)}${it.qty ? " · " + esc(it.qty) : ""}" aria-label="Artikel bearbeiten"></span>`
-      : `<span class="txt" data-edit="${id}">${esc(it.name)}${it.qty ? `<em>${esc(it.qty)}</em>` : ""}${it.by && it.byMail !== me ? `<small>${esc(it.by)}</small>` : ""}</span>`;
+      : `<span class="txt" data-edit="${id}">${esc(it.name)}${it.qty ? `<em>${esc(it.qty)}</em>` : ""}${it.by && it.byMail !== me ? `<small>${esc(it.by)}</small>` : ""}${it.done ? "" : shops(it.name)}</span>`;
     return `<li class="${it.done ? "done" : ""}"><button class="chk" data-t="${id}" aria-label="${it.done ? "Wieder offen" : "Abhaken"}: ${esc(it.name)}"><span>${it.done ? "✓" : ""}</span></button>${txt}<button class="del" data-d="${id}" aria-label="Löschen: ${esc(it.name)}">×</button></li>`;
+  }
+  function shops(name) {
+    const q = encodeURIComponent(name);
+    return `<span class="shops"><a class="shop coop" href="https://www.coop.ch/de/search/?text=${q}" target="_blank" rel="noopener" aria-label="${esc(name)} bei Coop suchen">Coop</a><a class="shop migros" href="https://www.migros.ch/de/search?query=${q}" target="_blank" rel="noopener" aria-label="${esc(name)} bei Migros suchen">Migros</a></span>`;
   }
   function render() {
     const all = [...items.values()];
@@ -161,11 +168,12 @@ async function start() {
     put({ id: uid(), name, qty, done: false, doneAt: 0, at: Date.now(), by: meName, byMail: me });
   }
   const split = v => { const m = v.split(/\s*·\s*/); return { name: m[0] || "", qty: m.slice(1).join(" ") }; };
-  function toast(msg, l) { lastDel = l; $("tmsg").textContent = msg; $("toast").classList.add("on"); clearTimeout(tt); tt = setTimeout(() => $("toast").classList.remove("on"), 5000); }
+  function toast(msg, l) { lastDel = l; $("undo").hidden = !l.length; $("tmsg").textContent = msg; $("toast").classList.add("on"); clearTimeout(tt); tt = setTimeout(() => $("toast").classList.remove("on"), 5000); }
 
   $("f").addEventListener("submit", e => { e.preventDefault(); add($("name").value, $("qty").value); $("name").value = ""; $("qty").value = ""; $("name").focus(); });
   $("chips").addEventListener("click", e => { const b = e.target.closest("[data-q]"); if (b) add(b.dataset.q); });
   $("vList").addEventListener("click", e => {
+    if (e.target.closest("a")) return;
     const t = e.target.closest("[data-t]"), d = e.target.closest("[data-d]"), ed = e.target.closest("[data-edit]");
     if (t) { const it = items.get(t.dataset.t); if (it) put({ ...it, done: !it.done, doneAt: it.done ? 0 : Date.now() }); }
     else if (d) { const it = items.get(d.dataset.d); if (it) { drop(it.id); toast(`«${it.name}» gelöscht`, [it]); } }
@@ -181,6 +189,106 @@ async function start() {
   document.addEventListener("focusout", e => { if (e.target.id?.startsWith("e-")) setTimeout(() => finishEdit(true), 0); });
   $("clear").addEventListener("click", () => { const d = [...items.values()].filter(i => i.done); d.forEach(i => drop(i.id)); toast(`${d.length} erledigte gelöscht`, d); });
   $("undo").addEventListener("click", () => { lastDel.forEach(put); lastDel = []; $("toast").classList.remove("on"); });
+
+  // ---------- Strichcode scannen ----------
+  let stream = null, scanTimer = null, detector = null;
+  const scanMsg = t => { $("scanMsg").textContent = t; };
+  async function getDetector() {
+    if (detector) return detector;
+    const { BarcodeDetector } = await import("https://cdn.jsdelivr.net/npm/barcode-detector@3.2.4/dist/es/ponyfill.min.js");
+    detector = new BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a", "upc_e"] });
+    return detector;
+  }
+  function stopScan() {
+    clearTimeout(scanTimer); scanTimer = null;
+    stream?.getTracks().forEach(t => t.stop()); stream = null;
+    $("vid").srcObject = null;
+  }
+  async function lookup(code) {
+    try {
+      const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name_de,product_name,generic_name_de,brands,quantity`);
+      const j = await r.json();
+      const p = j.status === 1 ? j.product : null;
+      if (!p) return null;
+      const name = (p.product_name_de || p.product_name || p.generic_name_de || "").trim();
+      if (!name) return null;
+      const brand = (p.brands || "").split(",")[0].trim();
+      return { name: brand && !name.toLowerCase().includes(brand.toLowerCase()) ? `${brand} ${name}` : name, qty: (p.quantity || "").trim() };
+    } catch { return null; }
+  }
+  const PROMPT = "Du hilfst bei einem Schweizer Einkaufszettel. Erkenne die Lebensmittel oder Haushaltsprodukte auf dem Foto. Antworte nur mit JSON: ein Array von höchstens 5 Objekten {\"name\": string, \"marke\": string}. name ist ein kurzer deutscher Artikelname, wie man ihn auf einen Einkaufszettel schreibt (z.B. \"Vollmilch\", \"Bananen\", \"Spaghetti\"), marke die sichtbare Marke oder leer. Wenn nichts erkennbar ist: [].";
+  function frameBlob() {
+    const v = $("vid"), c = document.createElement("canvas");
+    const w = v.videoWidth, h = v.videoHeight, k = Math.min(1, 1024 / Math.max(w, h));
+    c.width = Math.round(w * k); c.height = Math.round(h * k);
+    c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", 0.8).split(",")[1];
+  }
+  function fileB64(file) {
+    return new Promise((res, rej) => {
+      const img = new Image(), url = URL.createObjectURL(file);
+      img.onload = () => { const k = Math.min(1, 1024 / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", 0.8).split(",")[1]); };
+      img.onerror = rej; img.src = url;
+    });
+  }
+  async function recognize(b64) {
+    if (!model) { scanMsg("Die Foto-Erkennung ist noch nicht eingeschaltet (Firebase AI Logic)."); return; }
+    stopScan();
+    $("picks").innerHTML = ""; scanMsg("Foto wird erkannt …"); $("snap").disabled = true;
+    try {
+      const r = await model.generateContent([PROMPT, { inlineData: { data: b64, mimeType: "image/jpeg" } }]);
+      let list = []; try { list = JSON.parse(r.response.text()); } catch {}
+      list = (Array.isArray(list) ? list : []).filter(x => x && typeof x.name === "string" && x.name.trim()).slice(0, 5);
+      if (!list.length) { scanMsg("Ich erkenne darauf kein Produkt. Versuch es näher oder mit mehr Licht."); return; }
+      scanMsg("Tippe an, was auf den Zettel soll:");
+      $("picks").innerHTML = list.map((x, i) => `<button type="button" data-pick="${i}">+ ${esc(x.name.trim())}${x.marke ? ` <span class="small">(${esc(String(x.marke).trim())})</span>` : ""}</button>`).join("");
+      $("picks").onclick = e => { const b = e.target.closest("[data-pick]"); if (!b) return; const x = list[+b.dataset.pick]; add(x.name.trim()); b.remove(); toast(`«${x.name.trim()}» hinzugefügt`, []); if (!$("picks").children.length) $("scan").close(); };
+    } catch (err) {
+      console.error(err);
+      scanMsg(/quota|429|RESOURCE_EXHAUSTED/i.test(String(err)) ? "Für heute sind die Gratis-Erkennungen aufgebraucht. Bitte später nochmals." : "Die Erkennung hat nicht geklappt. Bitte nochmals versuchen.");
+    } finally { $("snap").disabled = false; }
+  }
+  $("snap").addEventListener("click", () => { if (!stream || !$("vid").videoWidth) { scanMsg("Die Kamera läuft nicht. Wähle stattdessen ein Bild."); return; } recognize(frameBlob()); });
+  $("pick").addEventListener("change", async e => { const f = e.target.files?.[0]; e.target.value = ""; if (f) recognize(await fileB64(f)); });
+  async function found(code) {
+    stopScan();
+    scanMsg(`Strichcode ${code} erkannt, Produkt wird gesucht …`);
+    const p = await lookup(code);
+    if (p) {
+      $("name").value = p.name; $("qty").value = "";
+      $("scan").close();
+      $("name").focus();
+      toast(`Erkannt: ${p.name}. Mit «Dazu» übernehmen.`, []);
+    } else {
+      scanMsg("Dieses Produkt kenne ich leider nicht. Bitte den Namen von Hand eintippen.");
+      setTimeout(() => { if ($("scan").open) { $("scan").close(); $("name").focus(); } }, 2500);
+    }
+  }
+  $("scanBtn").addEventListener("click", async () => {
+    scanMsg("Kamera wird gestartet …"); $("picks").innerHTML = "";
+    $("scan").showModal();
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error("nocam");
+      const [det, st] = await Promise.all([getDetector().catch(() => null), navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false })]);
+      if (!$("scan").open) { st.getTracks().forEach(t => t.stop()); return; }
+      stream = st; $("vid").srcObject = st; await $("vid").play();
+      scanMsg("Halte den Strichcode in den Rahmen oder tippe auf «Foto erkennen».");
+      const tick = async () => {
+        if (!stream) return;
+        try {
+          const codes = det ? await det.detect($("vid")) : [];
+          if (codes.length) { found(codes[0].rawValue); return; }
+        } catch {}
+        scanTimer = setTimeout(tick, 250);
+      };
+      tick();
+    } catch (err) {
+      console.error(err);
+      stopScan();
+      scanMsg(err?.name === "NotAllowedError" ? "Kein Zugriff auf die Kamera. Erlaube ihn in den Handy-Einstellungen oder wähle ein Bild." : "Die Kamera konnte nicht gestartet werden. Wähle stattdessen ein Bild.");
+    }
+  });
+  $("scan").addEventListener("close", stopScan);
 
   // ---------- Familie ----------
   $("famBtn").addEventListener("click", () => { renderMembers(); $("invMsg").textContent = ""; $("fam").showModal(); });

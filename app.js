@@ -1,4 +1,4 @@
-import { firebaseConfig, appCheckSiteKey } from "./config.js";
+import { firebaseConfig, appCheckSiteKey } from "./config.js?v=6";
 
 const V = "13.4.0";
 const $ = id => document.getElementById(id);
@@ -36,8 +36,18 @@ async function start() {
   try { if (AC) AC.initializeAppCheck(app, { provider: new AC.ReCaptchaEnterpriseProvider(appCheckSiteKey), isTokenAutoRefreshEnabled: true }); } catch (e) { console.error(e); }
   const auth = A.getAuth(app);
   auth.languageCode = "de";
-  let model = null;
-  try { if (AI) model = AI.getGenerativeModel(AI.getAI(app, { backend: new AI.GoogleAIBackend() }), { model: "gemini-3.8-flash", generationConfig: { responseMimeType: "application/json" } }); } catch (e) { console.error(e); }
+  // Mehrere Modelle: ist eines überlastet, wird das nächste versucht
+  const MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
+  let models = [];
+  try { if (AI) { const ai = AI.getAI(app, { backend: new AI.GoogleAIBackend() }); models = MODELS.map(m => AI.getGenerativeModel(ai, { model: m, generationConfig: { responseMimeType: "application/json" } })); } } catch (e) { console.error(e); }
+  async function askAI(parts) {
+    let last;
+    for (const m of models) {
+      try { return await m.generateContent(parts); }
+      catch (e) { last = e; if (!/429|503|500|404|overload|unavailable|not found|RESOURCE_EXHAUSTED/i.test(String(e))) throw e; }
+    }
+    throw last;
+  }
   let fdb;
   try { fdb = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) }); }
   catch { fdb = F.initializeFirestore(app, {}); }
@@ -235,11 +245,11 @@ async function start() {
     });
   }
   async function recognize(b64) {
-    if (!model) { scanMsg("Die Foto-Erkennung ist noch nicht eingeschaltet (Firebase AI Logic)."); return; }
-    stopScan();
+    if (!models.length) { scanMsg("Die Foto-Erkennung ist noch nicht eingeschaltet (Firebase AI Logic)."); return; }
+    clearTimeout(scanTimer); scanTimer = null; $("vid").pause?.();
     $("picks").innerHTML = ""; scanMsg("Foto wird erkannt …"); $("snap").disabled = true;
     try {
-      const r = await model.generateContent([PROMPT, { inlineData: { data: b64, mimeType: "image/jpeg" } }]);
+      const r = await askAI([PROMPT, { inlineData: { data: b64, mimeType: "image/jpeg" } }]);
       let list = []; try { list = JSON.parse(r.response.text()); } catch {}
       list = (Array.isArray(list) ? list : []).filter(x => x && typeof x.name === "string" && x.name.trim()).slice(0, 5);
       if (!list.length) { scanMsg("Ich erkenne darauf kein Produkt. Versuch es näher oder mit mehr Licht."); return; }
@@ -248,8 +258,8 @@ async function start() {
       $("picks").onclick = e => { const b = e.target.closest("[data-pick]"); if (!b) return; const x = list[+b.dataset.pick]; add(x.name.trim()); b.remove(); toast(`«${x.name.trim()}» hinzugefügt`, []); if (!$("picks").children.length) $("scan").close(); };
     } catch (err) {
       console.error(err);
-      scanMsg(/quota|429|RESOURCE_EXHAUSTED/i.test(String(err)) ? "Für heute sind die Gratis-Erkennungen aufgebraucht. Bitte später nochmals." : /app.?check|401|403/i.test(String(err)) ? "Die Foto-Erkennung ist noch nicht freigeschaltet (App Check)." : "Die Erkennung hat nicht geklappt. Bitte nochmals versuchen.");
-    } finally { $("snap").disabled = false; }
+      scanMsg(/overload/i.test(String(err)) ? "Die KI von Google ist gerade überlastet. Bitte in einer Minute nochmals versuchen." : /quota|429|RESOURCE_EXHAUSTED/i.test(String(err)) ? "Die Gratis-Erkennungen sind gerade aufgebraucht. Bitte später nochmals." : /app.?check|401|403/i.test(String(err)) ? "Die Foto-Erkennung ist noch nicht freigeschaltet (App Check)." : "Die Erkennung hat nicht geklappt. Bitte nochmals versuchen.");
+    } finally { $("snap").disabled = false; if (stream) { $("vid").play?.().catch(() => {}); } }
   }
   $("snap").addEventListener("click", () => { if (!stream || !$("vid").videoWidth) { scanMsg("Die Kamera läuft nicht. Wähle stattdessen ein Bild."); return; } recognize(frameBlob()); });
   $("pick").addEventListener("change", async e => { const f = e.target.files?.[0]; e.target.value = ""; if (f) recognize(await fileB64(f)); });

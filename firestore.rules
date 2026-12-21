@@ -1,0 +1,35 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function me() {
+      return request.auth.token.email.lower();
+    }
+    function isMember(listId) {
+      return me() in get(/databases/$(database)/documents/lists/$(listId)).data.members;
+    }
+
+    match /lists/{listId} {
+      // Nur Familienmitglieder sehen die Liste
+      allow read: if signedIn() && me() in resource.data.members;
+      // Jeder angemeldete Mensch kann eine eigene, neue Liste anlegen
+      allow create: if signedIn()
+        && request.resource.data.owner == me()
+        && request.resource.data.members == [me()];
+      // Mitglieder dürfen einladen; wer die Liste erstellt hat, bleibt immer dabei
+      allow update: if signedIn() && me() in resource.data.members
+        && request.resource.data.owner == resource.data.owner
+        && resource.data.owner in request.resource.data.members
+        && request.resource.data.members.size() <= 20
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'name']);
+      allow delete: if signedIn() && resource.data.owner == me();
+
+      match /items/{itemId} {
+        allow read, write: if signedIn() && isMember(listId);
+      }
+    }
+  }
+}

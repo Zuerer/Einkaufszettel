@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Einkaufszettel</title>
+<meta name="description" content="Gemeinsamer Einkaufszettel für die Familie">
+<meta name="theme-color" content="#d8232a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Einkaufen">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top">
+    <h1>Einkaufszettel</h1>
+    <button id="famBtn" class="pill" type="button" hidden>Familie</button>
+  </div>
+  <p class="sub" id="sub">Was brauchen wir?</p>
+  <form id="f" autocomplete="off" hidden>
+    <input id="name" placeholder="Artikel, z.B. Milch" aria-label="Artikel" enterkeyhint="done">
+    <input id="qty" placeholder="Menge" aria-label="Menge">
+    <button id="add" type="submit">Dazu</button>
+  </form>
+  <div class="chips" id="chips"></div>
+</div></header>
+
+<main><div class="wrap">
+
+  <section id="vLoad"><p class="center">Wird geladen …</p></section>
+
+  <section id="vSetup" hidden>
+    <h2 class="big">Fast fertig</h2>
+    <p>Die App ist noch nicht mit der Datenbank verbunden. Trag die Firebase-Daten in <code>config.js</code> ein (siehe Anleitung).</p>
+  </section>
+
+  <section id="vLogin" hidden>
+    <h2 class="big">Anmelden</h2>
+    <p>Melde dich mit der Mailadresse an, mit der du eingeladen wurdest.</p>
+    <button id="google" class="wide dark" type="button">Mit Google anmelden</button>
+    <div class="or">oder per Mail-Link</div>
+    <form id="mailForm" class="col">
+      <input id="mail" type="email" inputmode="email" autocomplete="email" placeholder="deine@mailadresse.ch" aria-label="Mailadresse">
+      <button class="wide" type="submit">Anmelde-Link senden</button>
+    </form>
+    <p id="mailMsg" class="msg" role="status"></p>
+    <details id="pasteBox">
+      <summary>Link aus der Mail hier einfügen</summary>
+      <p class="small">Auf dem iPhone öffnet der Link in der Mail Safari statt dieser App. Halte den Link in der Mail lange gedrückt, wähle «Link kopieren» und füge ihn hier ein.</p>
+      <form id="pasteForm" class="col">
+        <input id="paste" placeholder="https://…" aria-label="Link aus der Mail">
+        <button class="wide" type="submit">Anmelden</button>
+      </form>
+    </details>
+  </section>
+
+  <section id="vList" hidden>
+    <div class="bar"><span id="count"></span><button class="link" id="clear" type="button" hidden>Erledigte löschen</button></div>
+    <ul id="open"></ul>
+    <h2 id="doneH" hidden>Im Korb</h2>
+    <ul id="done"></ul>
+    <div class="empty" id="empty" hidden>
+      <svg viewBox="0 0 120 90" aria-hidden="true"><path d="M8 14h14l12 46h58l10-34H28" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="42" cy="76" r="7" fill="currentColor"/><circle cx="84" cy="76" r="7" fill="currentColor"/></svg>
+      Der Zettel ist leer. Tipp oben einen Artikel ein.
+    </div>
+    <details class="box" id="inst">
+      <summary>Als App auf den Startbildschirm legen</summary>
+      <div class="steps">
+        <div><h3>iPhone (Safari)</h3><ol><li>Unten auf das Teilen-Symbol tippen (Quadrat mit Pfeil nach oben).</li><li><b>Zum Home-Bildschirm</b> wählen.</li><li><b>Hinzufügen</b> tippen.</li></ol></div>
+        <div><h3>Android (Chrome)</h3><ol><li>Oben rechts auf die drei Punkte tippen.</li><li><b>App installieren</b> oder <b>Zum Startbildschirm hinzufügen</b> wählen.</li><li>Mit <b>Installieren</b> bestätigen.</li></ol></div>
+      </div>
+      <p class="small pad">Danach im neuen Symbol noch einmal anmelden.</p>
+    </details>
+    <p class="note" id="note"></p>
+  </section>
+</div></main>
+
+<dialog id="fam">
+  <form method="dialog" class="dhead"><h2 class="big">Familie</h2><button class="x" aria-label="Schliessen">×</button></form>
+  <p class="small">Alle hier können den Zettel sehen und bearbeiten.</p>
+  <ul id="members"></ul>
+  <form id="invForm" class="col">
+    <label for="inv">Neues Mitglied per Mail einladen</label>
+    <input id="inv" type="email" inputmode="email" placeholder="name@beispiel.ch">
+    <button class="wide" type="submit">Einladen</button>
+  </form>
+  <p id="invMsg" class="msg" role="status"></p>
+  <div class="me"><span id="meTxt"></span><button id="logout" class="link" type="button">Abmelden</button></div>
+</dialog>
+
+<div id="toast" role="status"><span id="tmsg"></span><button id="undo" type="button">Rückgängig</button></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

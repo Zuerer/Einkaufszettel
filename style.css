@@ -133,7 +133,7 @@ textarea{font:inherit;font-size:16px;border:1px solid var(--line);background:var
 .reclist em{font-style:normal;color:var(--mut);font-size:15px}
 li.cath{min-height:0;border:0;display:block}
 /* Logo-Bild oben */
-.logo{display:block;width:100%;height:auto;max-height:42vh;object-fit:cover;border-radius:16px;margin:0 0 14px;box-shadow:0 4px 18px rgba(0,0,0,.25)}
+.logo{display:block;width:auto;max-width:100%;height:auto;max-height:42vh;border-radius:16px;margin:0 auto 14px;box-shadow:0 4px 18px rgba(0,0,0,.25)}
 header h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .top{justify-content:space-between;margin:0 0 12px}
 .top .sub{margin:0}

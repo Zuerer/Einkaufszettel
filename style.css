@@ -70,9 +70,11 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 #members .tag{font-size:13px;color:var(--mut)}
 label{font-weight:600;margin-top:16px}
 .me{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px;padding-top:12px;border-top:1px solid var(--line);font-size:14px;color:var(--mut)}
-#toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1b1515;color:#fff;border-radius:12px;padding:8px 8px 8px 16px;display:none;align-items:center;gap:12px;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:calc(100% - 32px)}
+#toast{position:fixed;z-index:60;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));margin:0 auto;width:fit-content;max-width:560px;background:#2b1d14;color:#fff;border-radius:14px;padding:6px 6px 6px 16px;display:none;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 6px 24px rgba(0,0,0,.3);font-size:15px;line-height:1.35}
+#tmsg{flex:1 1 auto;overflow-wrap:anywhere}
 #toast.on{display:flex}
-#toast button{background:none;color:#ffd24a;font-weight:600;padding:0 12px}
+#toast button{flex:none;white-space:nowrap;background:rgba(255,255,255,.12);color:#ffd24a;font-weight:700;padding:0 14px;min-height:40px;border-radius:10px}
+#toast button[hidden]{display:none}
 [hidden]{display:none!important}
 
 /* Kamera im Vollbild */

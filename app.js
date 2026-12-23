@@ -1,4 +1,4 @@
-import { firebaseConfig, appCheckSiteKey } from "./config.js?v=10";
+import { firebaseConfig, appCheckSiteKey } from "./config.js?v=12";
 
 const V = "13.4.0";
 const $ = id => document.getElementById(id);
@@ -443,7 +443,7 @@ async function start() {
     toast(text, []);
     if (document.hidden) {
       unseen++; navigator.setAppBadge?.(unseen).catch?.(() => {});
-      try { if ("Notification" in window && Notification.permission === "granted") navigator.serviceWorker?.ready.then(r => r.showNotification("Einkaufszettel", { body: text, icon: "icon-192.png", tag: "ez" })).catch(() => {}); } catch {}
+      try { if ("Notification" in window && Notification.permission === "granted") navigator.serviceWorker?.ready.then(r => r.showNotification("Frässzettu", { body: text, icon: "icon-192.png?v=12", tag: "ez" })).catch(() => {}); } catch {}
     }
   }
   document.addEventListener("visibilitychange", () => { if (!document.hidden && unseen) { unseen = 0; navigator.clearAppBadge?.().catch?.(() => {}); } });
@@ -551,9 +551,9 @@ async function start() {
     try {
       await F.updateDoc(F.doc(fdb, "lists", list.id), { members: F.arrayUnion(email) });
       $("inv").value = "";
-      const text = `Hallo! Ich habe dich zu unserem Einkaufszettel eingeladen. Öffne ${APP_URL} und melde dich mit ${email} an. Tipp: Danach über «Zum Home-Bildschirm» als App ablegen.`;
-      $("invMsg").innerHTML = `${esc(email)} ist jetzt dabei. <a class="link" id="share" href="mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent("Unser Einkaufszettel")}&body=${encodeURIComponent(text)}">Einladung per Mail senden</a>`;
-      if (navigator.share) $("share").addEventListener("click", ev => { ev.preventDefault(); navigator.share({ title: "Unser Einkaufszettel", text, url: APP_URL }).catch(() => { location.href = ev.target.href; }); });
+      const text = `Hallo! Ich habe dich zu unserem Frässzettu (Einkaufszettel) eingeladen. Öffne ${APP_URL} und melde dich mit ${email} an. Tipp: Danach über «Zum Home-Bildschirm» als App ablegen.`;
+      $("invMsg").innerHTML = `${esc(email)} ist jetzt dabei. <a class="link" id="share" href="mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent("Unser Frässzettu")}&body=${encodeURIComponent(text)}">Einladung per Mail senden</a>`;
+      if (navigator.share) $("share").addEventListener("click", ev => { ev.preventDefault(); navigator.share({ title: "Unser Frässzettu", text, url: APP_URL }).catch(() => { location.href = ev.target.href; }); });
     } catch (err) { console.error(err); $("invMsg").textContent = "Einladen hat nicht geklappt. Bitte nochmals versuchen."; }
   });
   $("members").addEventListener("click", async e => {

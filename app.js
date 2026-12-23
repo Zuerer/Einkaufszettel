@@ -1,4 +1,4 @@
-import { firebaseConfig, appCheckSiteKey } from "./config.js?v=12";
+import { firebaseConfig, appCheckSiteKey } from "./config.js?v=13";
 
 const V = "13.4.0";
 const $ = id => document.getElementById(id);
@@ -18,6 +18,20 @@ const CATS = [
   ["sonst", "Sonstiges", ""],
 ];
 const CAT_IDS = CATS.map(c => c[0]);
+// Kleine gezeichnete Symbole für die Regale
+const ICON = {
+  obst: '<circle cx="12" cy="14" r="7" fill="#e0402c"/><path d="M12 7c0-2 1-3 3-4" stroke="#7a4a22" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M12 7c2-2 5-2 6 0-2 2-4 2-6 0z" fill="#4caf50"/>',
+  brot: '<path d="M3 13c0-4 4-6 9-6s9 2 9 6v4H3z" fill="#e2a24a"/><path d="M8 10l1 3M12 9.5v3.5M16 10l-1 3" stroke="#a96a22" stroke-width="1.6" stroke-linecap="round"/>',
+  milch: '<path d="M9 3h6v3l2 3v12H7V9l2-3z" fill="#fff" stroke="#3a6fd8" stroke-width="1.6"/><rect x="7" y="12" width="10" height="5" fill="#3a6fd8"/>',
+  fleisch: '<path d="M4 12c0-4 4-7 9-7 4 0 7 3 7 6 0 5-5 8-10 8-4 0-6-3-6-7z" fill="#e86b6b"/><circle cx="14" cy="11" r="2.5" fill="#fff"/>',
+  vorrat: '<rect x="6" y="5" width="12" height="3" rx="1" fill="#7a4a22"/><path d="M6 8h12v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z" fill="#f2c94c"/><rect x="8" y="12" width="8" height="4" rx="1" fill="#fff"/>',
+  tk: '<path d="M12 3v18M4.5 7.5l15 9M19.5 7.5l-15 9" stroke="#3aa0d8" stroke-width="2" stroke-linecap="round"/>',
+  getraenke: '<path d="M10 3h4v4l2 3v10a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V10l2-3z" fill="#4caf50"/><rect x="8" y="12" width="8" height="4" fill="#fff"/>',
+  suess: '<rect x="7" y="8" width="10" height="8" rx="2" fill="#a0522d"/><path d="M7 12H3l2-2-2-2h4M17 12h4l-2 2 2 2h-4" fill="#e0402c"/>',
+  haushalt: '<rect x="8" y="9" width="8" height="12" rx="2" fill="#5bb0e6"/><path d="M10 9V6h4v3M14 6h3v2" stroke="#2b1d14" stroke-width="1.6" fill="none"/>',
+  sonst: '<circle cx="6" cy="12" r="2" fill="#7a6656"/><circle cx="12" cy="12" r="2" fill="#7a6656"/><circle cx="18" cy="12" r="2" fill="#7a6656"/>',
+};
+const catIcon = id => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[id] || ICON.sonst}</svg>`;
 const catName = id => (CATS.find(c => c[0] === id) || CATS[CATS.length - 1])[1];
 function catOf(name) {
   // Der längste passende Begriff gewinnt (z.B. «Zahnpasta» vor «Pasta»); kurze Wörter nur als ganzes Wort
@@ -40,6 +54,11 @@ function show(view) {
   $("f").hidden = !inList; $("chips").hidden = !inList; $("famBtn").hidden = !inList;
 }
 
+// Logo scrollt weg, die Eingabe bleibt oben; dann erscheint der Name klein in der Leiste
+{
+  const hero = $("hero"), setCompact = () => document.body.classList.toggle("compact", hero.getBoundingClientRect().bottom <= 0);
+  addEventListener("scroll", setCompact, { passive: true }); addEventListener("resize", setCompact); setCompact();
+}
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 
 if (!firebaseConfig.apiKey || firebaseConfig.apiKey.startsWith("HIER")) {
@@ -131,7 +150,7 @@ async function start() {
 
   // ---------- Daten ----------
   let me = "", meName = "", list = null, items = new Map(), unsubItems = null, unsubLists = null, editing = null, lastDel = [], tt, loaded = false;
-  let meta = { tabs: ["Einkauf"], freq: {}, spent: [] }, firstSnap = true, unseen = 0;
+  let meta = { tabs: ["Einkauf"], freq: {}, spent: [] }, firstSnap = true, unseen = 0, expanded = null, popId = null;
   let curTab = ""; try { curTab = localStorage.getItem("ez-tab") || ""; } catch {}
   const tabs = () => (Array.isArray(meta.tabs) && meta.tabs.length ? meta.tabs : ["Einkauf"]);
   const tabOf = it => (it.tab && tabs().includes(it.tab) ? it.tab : tabs()[0]);
@@ -196,13 +215,13 @@ async function start() {
     const id = esc(it.id);
     const txt = editing === it.id
       ? `<span class="txt"><input id="e-${id}" value="${esc(it.name)}${it.qty ? " · " + esc(it.qty) : ""}" aria-label="Artikel bearbeiten"></span>`
-      : `<span class="txt" data-edit="${id}">${esc(it.name)}${it.qty ? `<em>${esc(it.qty)}</em>` : ""}${it.by && it.byMail !== me ? `<small>${esc(it.by)}</small>` : ""}${it.done ? "" : shops(it.name)}</span>`;
+      : `<span class="txt" data-x="${id}">${esc(it.name)}${it.qty ? `<em>${esc(it.qty)}</em>` : ""}${it.by && it.byMail !== me ? `<small>${esc(it.by)}</small>` : ""}${expanded === it.id ? `<span class="more">${it.done ? "" : shops(it.name)}<button type="button" class="edit" data-edit="${id}">Bearbeiten</button></span>` : ""}</span>`;
     const price = it.done ? `<input class="price" id="p-${id}" data-p="${id}" inputmode="decimal" placeholder="CHF" aria-label="Preis für ${esc(it.name)}" value="${it.price ? esc(Number(it.price).toFixed(2)) : ""}">` : "";
-    return `<li class="${it.done ? "done" : ""}"><button class="chk" data-t="${id}" aria-label="${it.done ? "Wieder offen" : "Abhaken"}: ${esc(it.name)}"><span>${it.done ? "✓" : ""}</span></button>${txt}${price}<button class="del" data-d="${id}" aria-label="Löschen: ${esc(it.name)}">×</button></li>`;
+    return `<li class="${it.done ? "done" : ""}${expanded === it.id ? " open-item" : ""}"><button class="chk${popId === it.id ? " pop" : ""}" data-t="${id}" aria-label="${it.done ? "Wieder offen" : "Abhaken"}: ${esc(it.name)}"><span>${it.done ? "✓" : ""}</span></button>${txt}${price}<button class="del" data-d="${id}" aria-label="Löschen: ${esc(it.name)}">×</button></li>`;
   }
   function shops(name) {
     const q = encodeURIComponent(name);
-    return `<span class="shops"><a class="shop coop" href="https://www.coop.ch/de/search/?text=${q}" target="_blank" rel="noopener" aria-label="${esc(name)} bei Coop suchen">Coop</a><a class="shop migros" href="https://www.migros.ch/de/search?query=${q}" target="_blank" rel="noopener" aria-label="${esc(name)} bei Migros suchen">Migros</a></span>`;
+    return `<a class="shop coop" href="https://www.coop.ch/de/search/?text=${q}" target="_blank" rel="noopener" aria-label="${esc(name)} bei Coop suchen">Coop</a><a class="shop migros" href="https://www.migros.ch/de/search?query=${q}" target="_blank" rel="noopener" aria-label="${esc(name)} bei Migros suchen">Migros</a>`;
   }
   function render() {
     const tab = activeTab();
@@ -215,7 +234,7 @@ async function start() {
     $("tabs").innerHTML = tb.length > 1 ? tb.map(t => { const n = allTabs.filter(i => !i.done && tabOf(i) === t).length; return `<button type="button" role="tab" data-tab="${esc(t)}" aria-selected="${t === tab}">${esc(t)}${n ? `<span class="n">${n}</span>` : ""}</button>`; }).join("") : "";
     // Offene Artikel nach Kategorie
     const groups = CAT_IDS.map(c => [c, open.filter(i => (i.cat || catOf(i.name) || "sonst") === c).sort((a, b) => a.at - b.at)]).filter(g => g[1].length);
-    $("open").innerHTML = groups.map(([c, list]) => (groups.length > 1 ? `<li class="cath"><h3 class="cat">${esc(catName(c))}</h3></li>` : "") + list.map(row).join("")).join("");
+    $("open").innerHTML = groups.map(([c, list]) => (groups.length >= 1 ? `<li class="cath"><h3 class="cat">${catIcon(c)}${esc(catName(c))}</h3></li>` : "") + list.map(row).join("")).join("");
     $("done").innerHTML = done.map(row).join("");
     const sum = done.reduce((a, i) => a + (Number(i.price) || 0), 0);
     $("sum").textContent = sum ? "· " + chf(sum) : "";
@@ -274,17 +293,24 @@ async function start() {
   $("chips").addEventListener("click", e => { const b = e.target.closest("[data-q]"); if (b) add(b.dataset.q); });
   $("vList").addEventListener("click", e => {
     if (e.target.closest("a")) return;
-    const t = e.target.closest("[data-t]"), d = e.target.closest("[data-d]"), ed = e.target.closest("[data-edit]");
+    const t = e.target.closest("[data-t]"), d = e.target.closest("[data-d]"), ed = e.target.closest("[data-edit]"), x = e.target.closest("[data-x]");
     const tb = e.target.closest("[data-tab]");
     if (tb) { curTab = tb.dataset.tab; try { localStorage.setItem("ez-tab", curTab); } catch {} render(); return; }
     if (e.target.closest("[data-p]")) return;
     if (t) {
       const it = items.get(t.dataset.t); if (!it) return;
+      popId = it.done ? null : it.id; expanded = null;
       put({ ...it, done: !it.done, doneAt: it.done ? 0 : Date.now() });
-      if (!it.done) saveMeta({ freq: { [keyOf(it.name)]: { n: F.increment(1), name: it.name } } });
+      popId = null;
+      if (!it.done) {
+        saveMeta({ freq: { [keyOf(it.name)]: { n: F.increment(1), name: it.name } } });
+        const tab = activeTab();
+        if (![...items.values()].some(i => !i.done && tabOf(i) === tab)) party();
+      }
     }
     else if (d) { const it = items.get(d.dataset.d); if (it) { drop(it.id); toast(`«${it.name}» gelöscht`, [it]); } }
-    else if (ed) { editing = ed.dataset.edit; render(); }
+    else if (ed) { editing = ed.dataset.edit; expanded = null; render(); }
+    else if (x && !editing) { expanded = expanded === x.dataset.x ? null : x.dataset.x; render(); }
   });
   function finishEdit(save) {
     const id = editing; if (!id) return; const e = document.getElementById("e-" + id); editing = null;
@@ -421,6 +447,14 @@ async function start() {
     }
   });
   $("scan").addEventListener("close", stopScan);
+
+  // ---------- Feier, wenn alles im Korb ist ----------
+  let partyT;
+  function party() {
+    $("party").hidden = false; clearTimeout(partyT);
+    partyT = setTimeout(() => { $("party").hidden = true; }, 2600);
+  }
+  $("party").addEventListener("click", () => { $("party").hidden = true; });
 
   // ---------- Listen verwalten ----------
   $("tabForm").addEventListener("submit", e => {

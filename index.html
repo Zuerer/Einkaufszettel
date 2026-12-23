@@ -6,18 +6,31 @@
 <title>Frässzettu</title>
 <meta name="description" content="Frässzettu: der gemeinsame Einkaufszettel der Familie">
 <meta name="theme-color" content="#d8232a">
+<meta property="og:title" content="Frässzettu">
+<meta property="og:description" content="Unser gemeinsamer Einkaufszettel der Familie">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://zuerer.github.io/Einkaufszettel/">
+<meta property="og:image" content="https://zuerer.github.io/Einkaufszettel/vorschau.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Frässzettu">
-<link rel="manifest" href="manifest.webmanifest?v=12">
-<link rel="icon" href="favicon.png?v=12">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=12">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="manifest" href="manifest.webmanifest?v=13">
+<link rel="icon" href="favicon.png?v=13">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=13">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
+<link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
-<header><div class="wrap">
-  <img class="logo" src="logo.jpg?v=12" alt="Frässzettu: unsere Familie mit dem Einkaufswagen" width="960" height="640">
+<div class="hero" id="hero"><div class="wrap">
+  <img class="logo" src="logo.jpg?v=13" alt="Frässzettu: unsere Familie mit dem Einkaufswagen" width="960" height="640">
+</div></div>
+<header id="hdr"><div class="wrap">
   <div class="top">
     <h1>Frässzettu</h1>
     <p class="sub" id="sub">Was brauchen wir?</p>
@@ -35,8 +48,8 @@
     <button id="scanBtn" class="ib" type="button" aria-label="Produkt mit der Kamera erkennen" title="Produkt erkennen"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
     </div>
   </form>
-  <div class="chips" id="chips"></div>
 </div></header>
+<div class="chipband"><div class="wrap"><div class="chips" id="chips"></div></div></div>
 
 <main><div class="wrap">
 
@@ -154,7 +167,9 @@
   </div>
 </dialog>
 
+<div id="party" class="party" hidden aria-live="polite"><div class="pcard"><img src="logo.jpg?v=13" alt=""><p class="ptitle">Alles erledigt!</p><p>Danke fürs Einkaufen.</p></div></div>
+
 <div id="toast" role="status"><span id="tmsg"></span><button id="undo" type="button">Rückgängig</button></div>
-<script type="module" src="app.js?v=12"></script>
+<script type="module" src="app.js?v=13"></script>
 </body>
 </html>

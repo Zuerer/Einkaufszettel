@@ -1,4 +1,4 @@
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141010);--ink:light-dark(#1b1515,#f3eeee);--mut:light-dark(#6d6262,#a99d9d);--red:#d8232a;--line:light-dark(#ece6e6,#2d2525);--soft:light-dark(#fbf3f2,#1e1717);--ok:light-dark(#1f8a4c,#4cc47f)}
+:root{color-scheme:light dark;--bg:light-dark(#fff8ee,#1c140f);--ink:light-dark(#2b1d14,#f6ebdd);--mut:light-dark(#7a6656,#b9a590);--red:#d42a20;--wood:light-dark(#7a4a22,#a8743f);--line:light-dark(#efe2d0,#33261c);--soft:light-dark(#fdf0de,#271c15);--card:light-dark(#ffffff,#241a13);--ok:light-dark(#2e8b3e,#5cc46c)}
 *{box-sizing:border-box;min-width:0}
 html,body{min-height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
@@ -132,8 +132,61 @@ textarea{font:inherit;font-size:16px;border:1px solid var(--line);background:var
 .reclist input{width:22px;height:22px;accent-color:var(--red)}
 .reclist em{font-style:normal;color:var(--mut);font-size:15px}
 li.cath{min-height:0;border:0;display:block}
-/* Logo-Bild oben */
-.logo{display:block;width:auto;max-width:100%;height:auto;max-height:42vh;border-radius:16px;margin:0 auto 14px;box-shadow:0 4px 18px rgba(0,0,0,.25)}
-header h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-.top{justify-content:space-between;margin:0 0 12px}
-.top .sub{margin:0}
+
+/* ===== Design passend zum Comic-Logo ===== */
+:root{--head:"Baloo 2",system-ui,-apple-system,sans-serif}
+.hero{background:var(--red);padding:calc(12px + env(safe-area-inset-top)) max(16px,5vw) 6px}
+.logo{display:block;width:auto;max-width:100%;height:auto;max-height:38vh;margin:0 auto;border-radius:18px;border:3px solid #fff;box-shadow:0 6px 0 rgba(0,0,0,.18)}
+header{position:sticky;top:0;z-index:20;padding:calc(8px + env(safe-area-inset-top)) max(16px,5vw) 10px}
+body.compact header{box-shadow:0 3px 8px rgba(0,0,0,.25)}
+.hero + header{padding-top:10px}
+body.compact header{padding-top:calc(8px + env(safe-area-inset-top))}
+.top{justify-content:space-between;margin:0 0 10px;min-height:44px}
+header h1{font:800 26px/1 var(--head);margin:0;display:none}
+body.compact header h1{display:block}
+body.compact .top .sub{display:none}
+.top .sub{margin:0;font-size:16px;font-family:var(--head);font-weight:600}
+#f{padding-bottom:0}
+.chipband{background:var(--red);padding:0 max(16px,5vw) 4px;border-radius:0 0 22px 22px}
+.chipband .chips{padding-bottom:12px}
+#add{background:var(--wood);border:2px solid #fff;font-family:var(--head);font-weight:800;font-size:17px}
+.ib{border:2px solid rgba(255,255,255,.55)}
+.ib.txtb{font-family:var(--head);font-size:16px}
+.pill{border:2px solid rgba(255,255,255,.55);font-family:var(--head);font-size:15px}
+.chips button{border:2px solid rgba(255,255,255,.45);font-weight:600}
+h2.big,.dsub,.ptitle{font-family:var(--head);font-weight:800}
+h2.big{font-size:28px}
+#doneH{font-family:var(--head);font-size:18px;color:var(--ink);font-weight:800}
+.bar b{font-family:var(--head);font-size:22px}
+.tabs button{font-family:var(--head);font-size:16px;border-width:2px}
+.tabs button[aria-selected=true]{background:var(--wood);border-color:var(--wood);color:#fff}
+/* Liste als Karten pro Regal */
+h3.cat{display:flex;align-items:center;gap:8px;font:800 17px/1.2 var(--head);color:var(--wood);border:0;margin:22px 0 6px;padding:0}
+h3.cat svg{width:26px;height:26px;flex:none}
+#open,#done{background:var(--card);border-radius:16px;padding:0 12px;box-shadow:0 1px 0 var(--line),0 0 0 1px var(--line)}
+#open:empty,#done:empty{display:none}
+#open{background:none;box-shadow:none;padding:0}
+#open li:not(.cath){background:var(--card);padding:0 8px;border:0;border-left:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+#open li.cath + li{border-top:1px solid var(--line);border-radius:14px 14px 0 0}
+#open li:not(.cath):has(+ li.cath),#open li:not(.cath):last-child{border-radius:0 0 14px 14px}
+#open li.cath + li:has(+ li.cath),#open li.cath + li:last-child{border-radius:14px}
+.chk span{border-width:2.5px;border-color:var(--wood)}
+li.done .chk span{background:var(--ok);border-color:var(--ok)}
+.chk.pop span{animation:pop .35s ease-out}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+/* Coop/Migros nur beim angetippten Artikel */
+.more{display:flex;flex-wrap:wrap;gap:6px;flex-basis:100%;margin-top:6px}
+.more .shop,.more .edit{font-size:14px;font-weight:600;border-radius:9px;padding:7px 12px;line-height:1.2;text-decoration:none;min-height:36px}
+.more .edit{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+li.open-item{background:var(--soft)!important}
+/* Feier, wenn alles im Korb ist */
+.party{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(0,0,0,.45);padding:24px}
+.party[hidden]{display:none}
+.pcard{background:var(--card);color:var(--ink);border-radius:22px;padding:14px 14px 18px;text-align:center;max-width:360px;width:100%;border:4px solid #fff;box-shadow:0 10px 0 rgba(0,0,0,.2);animation:rise .4s ease-out}
+.pcard img{width:100%;border-radius:14px;display:block}
+.ptitle{font-size:30px;margin:10px 0 0;color:var(--red)}
+.pcard p{margin:4px 0 0}
+@keyframes rise{from{transform:translateY(30px) scale(.9);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.chk.pop span,.pcard{animation:none}}
+details{background:var(--card)}
+dialog:not(.full){background:var(--bg)}

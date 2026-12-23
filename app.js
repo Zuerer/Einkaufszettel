@@ -1,4 +1,4 @@
-import { firebaseConfig, appCheckSiteKey } from "./config.js?v=14";
+import { firebaseConfig, appCheckSiteKey } from "./config.js?v=15";
 
 const V = "13.4.0";
 const $ = id => document.getElementById(id);

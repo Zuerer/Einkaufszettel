@@ -255,20 +255,27 @@ dialog:not(.full){background:var(--bg)}
 /* Jahreszeiten ums Familienbild */
 .lw{position:relative;width:fit-content;max-width:100%;margin:0 auto}
 .season{position:absolute;inset:0;overflow:hidden;border-radius:18px;pointer-events:none}
-.season .fl{position:absolute;top:-30px;animation:fall linear infinite;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
-@keyframes fall{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(calc(42vh + 60px)) translateX(30px) rotate(300deg)}}
-[data-season=sommer] .season .fl{animation-name:twinkle;top:auto}
-[data-season=sommer] .season .fl:nth-of-type(odd){top:12%}[data-season=sommer] .season .fl:nth-of-type(even){top:55%}
-@keyframes twinkle{0%,100%{opacity:0;transform:scale(.4) rotate(0)}50%{opacity:1;transform:scale(1) rotate(40deg)}}
 .season .sun{position:absolute;right:-26px;top:-26px;width:78px;height:78px;border-radius:50%;background:radial-gradient(circle,#fff6a8 0 35%,#ffd23f 36% 55%,rgba(255,210,63,0) 72%);animation:glow 4s ease-in-out infinite}
 @keyframes glow{50%{transform:scale(1.12)}}
 [data-season=winter] .logo{border-color:#eaf6ff}
 [data-season=fruehling] .logo{border-color:#ffd6e6}
 [data-season=sommer] .logo{border-color:#fff3a6}
 [data-season=herbst] .logo{border-color:#ffd9a8}
-@media(prefers-reduced-motion:reduce){.season .fl,.season .sun{animation:none}.season .fl{top:auto}.season .fl:nth-of-type(3n){top:8%}.season .fl:nth-of-type(3n+1){top:45%}.season .fl:nth-of-type(3n+2){top:75%}}
 .fest{position:absolute;left:42.4%;top:84.6%;width:10.4%;aspect-ratio:1;pointer-events:none;animation:festin .6s ease-out}
 .fest[hidden]{display:none}
 .fest svg{width:100%;height:100%;display:block}
 @keyframes festin{from{transform:scale(.3) rotate(-20deg);opacity:0}to{transform:none;opacity:1}}
 @media(prefers-reduced-motion:reduce){.fest{animation:none}}
+/* Bewegung über dem Bild */
+.season .fx{position:absolute;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35));animation-timing-function:linear;animation-iteration-count:infinite}
+.season .fall{top:-30px;animation-name:fall}
+@keyframes fall{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(calc(42vh + 60px)) translateX(30px) rotate(300deg)}}
+.season .rise{bottom:-30px;animation-name:rise2}
+@keyframes rise2{0%{transform:translateY(0) translateX(0) scale(.8);opacity:0}10%{opacity:1}50%{transform:translateY(calc(-21vh - 30px)) translateX(14px) scale(1)}100%{transform:translateY(calc(-42vh - 60px)) translateX(-10px) scale(1.1);opacity:.2}}
+.season .fly{left:-50px;animation-name:fly}
+@keyframes fly{0%{transform:translateX(0) translateY(0)}25%{transform:translateX(calc(25vw + 20px)) translateY(-18px)}50%{transform:translateX(calc(50vw + 40px)) translateY(10px)}75%{transform:translateX(calc(75vw + 60px)) translateY(-14px)}100%{transform:translateX(calc(100vw + 100px)) translateY(0)}}
+.season .fly .wing{transform-origin:12px 12px;animation:flap .35s ease-in-out infinite alternate}
+@keyframes flap{to{transform:scaleX(.45)}}
+.season .burst{animation-name:burst;animation-timing-function:ease-out;filter:drop-shadow(0 0 4px rgba(255,255,255,.8))}
+@keyframes burst{0%{transform:scale(.1);opacity:0}15%{opacity:1}60%{transform:scale(1);opacity:1}100%{transform:scale(1.15);opacity:0}}
+@media(prefers-reduced-motion:reduce){.season .fx,.season .sun,.season .fly .wing{animation:none}.season .fall,.season .rise{top:auto;bottom:auto}.season .fx:nth-of-type(3n){top:8%}.season .fx:nth-of-type(3n+1){top:45%}.season .fx:nth-of-type(3n+2){top:72%}.season .fly{left:auto}.season .fly:nth-of-type(odd){left:12%}.season .fly:nth-of-type(even){left:70%}}

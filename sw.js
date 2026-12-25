@@ -1,6 +1,6 @@
 // Hält die App-Dateien offline bereit. Bei Änderungen an der App die Nummer erhöhen.
-const CACHE = "einkaufszettel-v26";
-const FILES = ["./", "index.html", "style.css?v=26", "app.js?v=26", "config.js?v=26", "manifest.webmanifest?v=26", "icon-192.png?v=26", "icon-512.png?v=26", "apple-touch-icon.png?v=26", "favicon.png?v=26", "logo.jpg?v=26"];
+const CACHE = "einkaufszettel-v27";
+const FILES = ["./", "index.html", "style.css?v=27", "app.js?v=27", "config.js?v=27", "manifest.webmanifest?v=27", "icon-192.png?v=27", "icon-512.png?v=27", "apple-touch-icon.png?v=27", "favicon.png?v=27", "logo.jpg?v=27"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

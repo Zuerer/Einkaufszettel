@@ -1,4 +1,4 @@
-import { firebaseConfig, appCheckSiteKey } from "./config.js?v=26";
+import { firebaseConfig, appCheckSiteKey } from "./config.js?v=27";
 
 const V = "13.4.0";
 const $ = id => document.getElementById(id);
@@ -65,19 +65,6 @@ function show(view) {
   const own = new Image();
   own.onload = () => { if (!document.body.dataset.festimg) img.src = own.src; };
   own.src = `logo-${season}.jpg?${v}`;
-  const SHAPE = {
-    winter: '<path d="M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17M9 3.5l3 2 3-2M9 20.5l3-2 3 2" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none"/>',
-    fruehling: '<g fill="#ffc1d9" stroke="#c2577f" stroke-width="1"><circle cx="12" cy="6" r="4.5"/><circle cx="17.7" cy="10.2" r="4.5"/><circle cx="15.5" cy="17" r="4.5"/><circle cx="8.5" cy="17" r="4.5"/><circle cx="6.3" cy="10.2" r="4.5"/></g><circle cx="12" cy="12" r="2.6" fill="#ffd54a"/>',
-    sommer: '<path d="M12 1l2.6 7.2L22 9l-5.8 4.6L18 21l-6-4.2L6 21l1.8-7.4L2 9l7.4-.8z" fill="#ffe14d" stroke="#e0a100" stroke-width="1"/>',
-    herbst: '<path d="M12 2l2 5 4-2-1 5 5 1-4 4 2 4-5-1-1 5-2-4-2 4-1-5-5 1 2-4-4-4 5-1-1-5 4 2z" fill="#e8742c" stroke="#9c3f10" stroke-width="1"/>',
-  };
-  const box = $("season");
-  if (season === "sommer") box.insertAdjacentHTML("beforeend", '<span class="sun"></span>');
-  const n = season === "sommer" ? 5 : 9;
-  for (let i = 0; i < n; i++) {
-    const s = 12 + Math.random() * 14, dur = 7 + Math.random() * 7;
-    box.insertAdjacentHTML("beforeend", `<svg class="fl" viewBox="0 0 24 24" style="left:${(Math.random() * 96).toFixed(1)}%;width:${s.toFixed(0)}px;height:${s.toFixed(0)}px;animation-duration:${dur.toFixed(1)}s;animation-delay:-${(Math.random() * dur).toFixed(1)}s">${SHAPE[season]}</svg>`);
-  }
 }
 // Festtage: An Festen wechselt das ganze Bild oben
 {
@@ -103,6 +90,32 @@ function show(view) {
     fi.onload = () => { document.body.dataset.festimg = fest; img.src = fi.src; };
     fi.src = `logo-fest-${fest}.jpg?${v}`;
     document.body.dataset.fest = fest;
+  }
+}
+// Bewegung über dem Bild: je nach Fest oder Jahreszeit
+{
+  const season = document.body.dataset.season, fest = document.body.dataset.fest || "";
+  const HEART = c => `<path d="M12 21C5 16 2 12.5 2 8.5 2 5.4 4.4 3 7.3 3c1.9 0 3.6 1 4.7 2.6C13.1 4 14.8 3 16.7 3 19.6 3 22 5.4 22 8.5c0 4-3 7.5-10 12.5z" fill="${c}" stroke="#7a0f2a" stroke-width="1.2"/>`;
+  const FX = {
+    winter: ["fall", 10, () => '<path d="M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17M9 3.5l3 2 3-2M9 20.5l3-2 3 2" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none"/>'],
+    fruehling: ["fall", 10, () => '<g fill="#ffc1d9" stroke="#c2577f" stroke-width="1"><circle cx="12" cy="6" r="4.5"/><circle cx="17.7" cy="10.2" r="4.5"/><circle cx="15.5" cy="17" r="4.5"/><circle cx="8.5" cy="17" r="4.5"/><circle cx="6.3" cy="10.2" r="4.5"/></g><circle cx="12" cy="12" r="2.6" fill="#ffd54a"/>'],
+    herbst: ["fall", 10, () => `<path d="M12 2l2 5 4-2-1 5 5 1-4 4 2 4-5-1-1 5-2-4-2 4-1-5-5 1 2-4-4-4 5-1-1-5 4 2z" fill="${["#e8742c", "#d8452a", "#f2b233"][Math.floor(Math.random() * 3)]}" stroke="#7a3410" stroke-width="1"/>`],
+    sommer: ["fly", 4, () => { const c = ["#ff7aa2", "#ffd23f", "#7ad0ff", "#b388ff"][Math.floor(Math.random() * 4)]; return `<g class="wing"><ellipse cx="7" cy="9" rx="6" ry="7" fill="${c}" stroke="#2a1a10" stroke-width="1.2"/><ellipse cx="17" cy="9" rx="6" ry="7" fill="${c}" stroke="#2a1a10" stroke-width="1.2"/><ellipse cx="8" cy="17" rx="4" ry="4.5" fill="${c}" stroke="#2a1a10" stroke-width="1.2"/><ellipse cx="16" cy="17" rx="4" ry="4.5" fill="${c}" stroke="#2a1a10" stroke-width="1.2"/></g><path d="M12 5v15" stroke="#2a1a10" stroke-width="2.2" stroke-linecap="round"/>`; }],
+    halloween: ["fly", 5, () => '<path d="M12 9c-1.2-2-2-2.6-2-2.6l.6 2C8 7 5 6.5 1 8c2.5 1 3.5 3 3.2 5 1.5-1.4 3.4-1.4 4.6.4.8-1 1.8-1.4 3.2-1.4s2.4.4 3.2 1.4c1.2-1.8 3.1-1.8 4.6-.4-.3-2 .7-4 3.2-5-4-1.5-7-1-9.6 1.4l.6-2S13.2 7 12 9z" fill="#1b1022" stroke="#000" stroke-width=".8"/><circle cx="11" cy="10.5" r=".6" fill="#ffd23f"/><circle cx="13" cy="10.5" r=".6" fill="#ffd23f"/>'],
+    valentin: ["rise", 9, () => HEART(["#e8243c", "#ff6b8b", "#ff9db4"][Math.floor(Math.random() * 3)])],
+    muttertag: ["rise", 9, () => HEART(["#ff6b8b", "#ff9db4", "#ffc1d9"][Math.floor(Math.random() * 3)])],
+    ostern: ["fall", 9, () => { const c = ["#ff6b8b", "#ffd23f", "#7ad0ff", "#8be36a", "#b388ff"][Math.floor(Math.random() * 5)]; return `<ellipse cx="12" cy="13" rx="7.5" ry="9.5" fill="${c}" stroke="#3a2a20" stroke-width="1.4"/><path d="M5 12q3.5-2.5 7 0t7 0" stroke="#fff" stroke-width="1.8" fill="none"/><circle cx="9" cy="16.5" r="1.2" fill="#fff"/><circle cx="15" cy="16.5" r="1.2" fill="#fff"/>`; }],
+    neujahr: ["burst", 6, () => { const c = ["#ffd23f", "#ff6b8b", "#7ad0ff", "#8be36a", "#fff"][Math.floor(Math.random() * 5)]; return Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6; return `<path d="M${(12 + Math.cos(a) * 3).toFixed(1)} ${(12 + Math.sin(a) * 3).toFixed(1)}L${(12 + Math.cos(a) * 11).toFixed(1)} ${(12 + Math.sin(a) * 11).toFixed(1)}" stroke="${c}" stroke-width="1.6" stroke-linecap="round"/>`; }).join("") + `<circle cx="12" cy="12" r="1.6" fill="#fff"/>`; }],
+  };
+  const kind = FX[fest] ? fest : season;
+  const [type, n, shape] = FX[kind] || FX.herbst;
+  const box = $("season"); box.dataset.fx = type;
+  if (kind === "sommer") box.insertAdjacentHTML("beforeend", '<span class="sun"></span>');
+  for (let i = 0; i < n; i++) {
+    const big = type === "burst" ? 40 + Math.random() * 35 : type === "fly" ? 26 + Math.random() * 14 : 14 + Math.random() * 14;
+    const dur = type === "burst" ? 2.2 + Math.random() * 1.6 : type === "fly" ? 9 + Math.random() * 6 : 7 + Math.random() * 7;
+    const pos = type === "burst" ? `left:${(3 + Math.random() * 85).toFixed(1)}%;top:${(1 + Math.random() * 16).toFixed(1)}%` : type === "fly" ? `top:${(4 + Math.random() * 55).toFixed(1)}%` : `left:${(Math.random() * 96).toFixed(1)}%`;
+    box.insertAdjacentHTML("beforeend", `<svg class="fx ${type}" viewBox="0 0 24 24" style="${pos};width:${big.toFixed(0)}px;height:${big.toFixed(0)}px;animation-duration:${dur.toFixed(1)}s;animation-delay:-${(Math.random() * dur).toFixed(1)}s">${shape()}</svg>`);
   }
 }
 // Logo scrollt weg, die Eingabe bleibt oben; dann erscheint der Name klein in der Leiste

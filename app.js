@@ -1,4 +1,4 @@
-import { firebaseConfig, appCheckSiteKey } from "./config.js?v=15";
+import { firebaseConfig, appCheckSiteKey } from "./config.js?v=16";
 
 const V = "13.4.0";
 const $ = id => document.getElementById(id);
@@ -194,7 +194,7 @@ async function start() {
       const m = new Map();
       snap.docs.forEach(d => {
         const x = d.data();
-        if (d.id === "_meta") { meta = { tabs: ["Einkauf"], freq: {}, spent: [], ...x }; return; }
+        if (d.id === "_meta") { meta = { tabs: ["Einkauf"], freq: {}, spent: [], ...x }; queueMicrotask(renderMenu); return; }
         if (x?.name) m.set(d.id, { ...x, id: d.id });
       });
       if (!firstSnap && !snap.metadata.hasPendingWrites) {
@@ -546,8 +546,9 @@ async function start() {
   });
 
   // ---------- Rezept-Zutaten übernehmen ----------
-  let recItems = [];
-  $("recBtn").addEventListener("click", () => { $("recMsg").textContent = ""; $("recList").innerHTML = ""; $("recAdd").hidden = true; $("rec").showModal(); });
+  let recItems = [], recFrom = [];
+  const openRec = () => { $("recMsg").textContent = ""; $("recList").innerHTML = ""; $("recAdd").hidden = true; $("rec").showModal(); };
+  $("recBtn").addEventListener("click", () => { recFrom = []; openRec(); });
   $("recForm").addEventListener("submit", async e => {
     e.preventDefault();
     const txt = $("recTxt").value.trim(), n = Math.max(1, Math.min(20, parseInt($("recN").value) || 4)), img = $("recImg").files?.[0];
@@ -555,7 +556,7 @@ async function start() {
     if (!models.length) { $("recMsg").textContent = "Die KI ist noch nicht eingeschaltet."; return; }
     $("recMsg").textContent = "Zutaten werden gesucht …"; $("recGo").disabled = true; $("recList").innerHTML = ""; $("recAdd").hidden = true;
     try {
-      const prompt = `Du hilfst bei einem Schweizer Einkaufszettel. Erstelle die Einkaufsliste für folgendes Gericht oder Rezept für ${n} Personen. Fasse gleiche Zutaten zusammen, verwende Schweizer Begriffe (z.B. Rahm, Rüebli, Poulet) und metrische Mengen. Grundzutaten wie Salz, Pfeffer, Öl und Wasser setze ans Ende mit "basis": true. Antworte nur mit JSON: Array von {"name": string, "menge": string, "basis": boolean}. Steht im Rezept eine andere Portionenzahl, rechne die Mengen auf ${n} Personen um.${img ? " Das Rezept ist auf dem Bild (z.B. Screenshot aus Cookidoo), lies die Zutatenliste davon ab." : ""}\n\n${txt.slice(0, 6000)}`;
+      const prompt = `Du hilfst bei einem Schweizer Einkaufszettel. Erstelle die Einkaufsliste für folgendes Gericht, Rezept oder diese Gerichte für ${n} Personen. Fasse gleiche Zutaten zusammen, verwende Schweizer Begriffe (z.B. Rahm, Rüebli, Poulet) und metrische Mengen. Grundzutaten wie Salz, Pfeffer, Öl und Wasser setze ans Ende mit "basis": true. Antworte nur mit JSON: Array von {"name": string, "menge": string, "basis": boolean}. Steht im Rezept eine andere Portionenzahl, rechne die Mengen auf ${n} Personen um.${img ? " Das Rezept ist auf dem Bild (z.B. Screenshot aus Cookidoo), lies die Zutatenliste davon ab." : ""}\n\n${txt.slice(0, 6000)}`;
       const parts = img ? [prompt, { inlineData: { data: await fileB64(img, true), mimeType: "image/jpeg" } }] : [prompt];
       const r = await askAI(parts);
       let j = null; try { j = JSON.parse(r.response.text()); } catch {}
@@ -572,8 +573,81 @@ async function start() {
   $("recAdd").addEventListener("click", () => {
     const sel = [...$("recList").querySelectorAll("[data-ri]:checked")].map(c => recItems[+c.dataset.ri]);
     sel.forEach(x => add(x.name.trim(), String(x.menge || "").trim()));
+    if (recFrom.length) { const mm = {}; recFrom.forEach(d => { mm[d] = { ...(menuOf()[d] || {}), list: true }; }); meta.menu = { ...menuOf(), ...mm }; saveMeta({ menu: mm }); recFrom = []; renderMenu(); }
     $("rec").close(); $("recTxt").value = ""; $("recImg").value = "";
     toast(`${sel.length} Zutaten hinzugefügt`, []);
+  });
+
+  // ---------- Menüplan ----------
+  const CART = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11h10.4L20 8H6.2"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg>';
+  const WD = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+  const dkey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const menuOf = () => (meta.menu && typeof meta.menu === "object" ? meta.menu : {});
+  let wOff = 0;
+  function weekDays() {
+    const t = new Date(); t.setHours(12, 0, 0, 0);
+    t.setDate(t.getDate() - ((t.getDay() + 6) % 7) + wOff * 7);
+    return Array.from({ length: 7 }, (_, i) => { const d = new Date(t); d.setDate(t.getDate() + i); return d; });
+  }
+  function renderMenu() {
+    if (!$("menu").open) return;
+    const days = weekDays(), m = menuOf(), now = dkey(new Date());
+    const f = x => `${x.getDate()}.${x.getMonth() + 1}.`;
+    $("wLbl").textContent = wOff === 0 ? "Diese Woche" : wOff === 1 ? "Nächste Woche" : wOff === -1 ? "Letzte Woche" : `${f(days[0])} – ${f(days[6])}`;
+    const focused = document.activeElement?.dataset?.day;
+    $("days").innerHTML = days.map(d => {
+      const k = dkey(d), e = m[k] || {}, name = e.name || "";
+      const val = k === focused ? document.activeElement.value : name;
+      return `<li class="${k === now ? "today" : ""}"><span class="dlbl"><b>${WD[d.getDay()]}</b>${f(d)}</span>
+        <input data-day="${k}" list="dishes" value="${esc(val)}" placeholder="Was gibt es?" aria-label="Gericht am ${WD[d.getDay()]} ${f(d)}" enterkeyhint="done">
+        ${name ? `<button type="button" class="zb${e.list ? " ok" : ""}" data-shop="${k}" aria-label="${e.list ? "Zutaten sind auf dem Zettel, nochmals übernehmen" : "Zutaten auf den Zettel"}" title="Zutaten auf den Zettel">${e.list ? "✓" : CART}</button>` : ""}</li>`;
+    }).join("");
+    const past = [...new Set(Object.values(m).map(x => x && x.name).filter(Boolean))].slice(-60);
+    $("dishes").innerHTML = past.map(n => `<option value="${esc(n)}">`).join("");
+    if (focused) { const el = $("days").querySelector(`[data-day="${focused}"]`); el?.focus(); }
+  }
+  function setDish(k, name) {
+    name = name.trim().slice(0, 80);
+    const old = menuOf()[k] || {};
+    if ((old.name || "") === name) return;
+    const v = { name, by: meName, list: false };
+    meta.menu = { ...menuOf(), [k]: v }; saveMeta({ menu: { [k]: v } });
+  }
+  function shopDishes(keys) {
+    const m = menuOf(), ds = keys.filter(k => m[k]?.name);
+    if (!ds.length) { $("menuMsg").textContent = "Trag zuerst ein Gericht ein."; return; }
+    recFrom = ds;
+    $("recTxt").value = ds.length === 1 ? m[ds[0]].name : "Mehrere Gerichte, alle Zutaten zusammen einkaufen:\n" + ds.map(k => "- " + m[k].name).join("\n");
+    $("recImg").value = "";
+    $("menu").close(); openRec(); $("recForm").requestSubmit();
+  }
+  $("menuBtn").addEventListener("click", () => { wOff = 0; $("menuMsg").textContent = ""; $("menu").showModal(); renderMenu(); });
+  $("wPrev").addEventListener("click", () => { wOff--; $("menuMsg").textContent = ""; renderMenu(); });
+  $("wNext").addEventListener("click", () => { wOff++; $("menuMsg").textContent = ""; renderMenu(); });
+  $("days").addEventListener("change", e => { const k = e.target.dataset?.day; if (k) { setDish(k, e.target.value); e.target.blur(); renderMenu(); } });
+  $("days").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.dataset?.day) { e.preventDefault(); e.target.blur(); } });
+  $("days").addEventListener("click", e => { const b = e.target.closest("[data-shop]"); if (b) shopDishes([b.dataset.shop]); });
+  $("weekShop").addEventListener("click", () => shopDishes(weekDays().map(dkey).filter(k => !menuOf()[k]?.list)));
+  $("ideas").addEventListener("click", async () => {
+    const days = weekDays().map(dkey), m = menuOf(), empty = days.filter(k => !m[k]?.name);
+    if (!empty.length) { $("menuMsg").textContent = "Diese Woche ist schon voll geplant."; return; }
+    if (!models.length) { $("menuMsg").textContent = "Die KI ist noch nicht eingeschaltet."; return; }
+    const had = [...new Set(Object.values(m).map(x => x && x.name).filter(Boolean))].slice(-30);
+    $("menuMsg").textContent = "Ideen werden gesucht …"; $("ideas").disabled = true;
+    try {
+      const mon = new Date().toLocaleString("de-CH", { month: "long" });
+      const prompt = `Schlage ${empty.length} verschiedene Abendessen für eine Schweizer Familie mit Kindern vor, passend zur Jahreszeit (${mon}). Abwechslungsreich (Fleisch, Vegi, Pasta, Fisch), einfach zu kochen, kurze Namen auf Deutsch mit Schweizer Begriffen. ${had.length ? "Diese Gerichte gab es schon, wiederhole sie nicht: " + had.join(", ") + ". " : ""}Antworte nur mit JSON: Array von Strings.`;
+      const r = await askAI([prompt]);
+      let j = null; try { j = JSON.parse(r.response.text()); } catch {}
+      const ideas = (Array.isArray(j) ? j : []).filter(x => typeof x === "string" && x.trim());
+      if (!ideas.length) throw new Error("leer");
+      empty.forEach((k, i) => { if (ideas[i]) setDish(k, ideas[i]); });
+      $("menuMsg").textContent = "Ideen eingetragen. Tipp aufs Feld, um etwas zu ändern.";
+      renderMenu();
+    } catch (err) {
+      console.error(err);
+      $("menuMsg").textContent = /overload/i.test(String(err)) ? "Die KI ist gerade überlastet. Bitte gleich nochmals versuchen." : "Das hat nicht geklappt. Bitte nochmals versuchen.";
+    } finally { $("ideas").disabled = false; }
   });
 
   // ---------- Familie ----------

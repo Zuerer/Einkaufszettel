@@ -192,3 +192,20 @@ li.open-item{background:var(--soft)!important}
 @media(prefers-reduced-motion:reduce){.chk.pop span,.pcard{animation:none}}
 details{background:var(--card)}
 dialog:not(.full){background:var(--bg)}
+
+/* Menüplan */
+.wnav{display:flex;align-items:center;justify-content:space-between;margin:6px 0 8px}
+.wnav b{font-family:var(--head);font-size:18px}
+.wnav button{width:44px;background:var(--soft);border:1px solid var(--line);font-size:24px;line-height:1}
+.days li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);min-height:56px}
+.days li.today .dlbl b{color:var(--red)}
+.dlbl{width:44px;flex:none;font-size:12px;color:var(--mut);line-height:1.15}
+.dlbl b{display:block;font:800 17px/1.1 var(--head);color:var(--ink)}
+.days input{flex:1;height:44px;padding:0 10px}
+#menuMsg:empty{display:none}
+.zb{flex:none;width:44px;height:44px;display:grid;place-items:center;background:var(--wood);color:#fff;font-weight:800;font-size:20px;padding:0}
+.zb.ok{background:var(--soft);color:var(--ok);border:1px solid var(--line)}
+.mbtns{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+#menu{max-height:calc(100% - 24px)}
+#f #qty{flex:none;width:84px}
+.frow.tools .ib{flex:1 1 0;width:auto}

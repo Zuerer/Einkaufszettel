@@ -18,17 +18,17 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Frässzettu">
-<link rel="manifest" href="manifest.webmanifest?v=15">
-<link rel="icon" href="favicon.png?v=15">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=15">
+<link rel="manifest" href="manifest.webmanifest?v=16">
+<link rel="icon" href="favicon.png?v=16">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=16">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=16">
 </head>
 <body>
 <div class="hero" id="hero"><div class="wrap">
-  <img class="logo" src="logo.jpg?v=15" alt="Frässzettu: unsere Familie mit dem Einkaufswagen" width="960" height="640">
+  <img class="logo" src="logo.jpg?v=16" alt="Frässzettu: unsere Familie mit dem Einkaufswagen" width="960" height="640">
 </div></div>
 <header id="hdr"><div class="wrap">
   <div class="top">
@@ -39,11 +39,12 @@
   <form id="f" autocomplete="off" hidden>
     <div class="frow">
       <input id="name" placeholder="Artikel, z.B. Milch" aria-label="Artikel" enterkeyhint="done">
+      <input id="qty" placeholder="Menge" aria-label="Menge">
       <button id="add" type="submit">Dazu</button>
     </div>
-    <div class="frow">
-    <input id="qty" placeholder="Menge" aria-label="Menge">
+    <div class="frow tools">
     <button id="micBtn" class="ib" type="button" hidden aria-label="Artikel per Sprache eingeben" title="Sprechen"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <button id="menuBtn" class="ib txtb" type="button" aria-label="Menüplan der Woche öffnen">Menü</button>
     <button id="recBtn" class="ib txtb" type="button" aria-label="Zutaten aus einem Rezept übernehmen">Rezept</button>
     <button id="scanBtn" class="ib" type="button" aria-label="Produkt mit der Kamera erkennen" title="Produkt erkennen"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
     </div>
@@ -132,6 +133,15 @@
   <div class="me"><span id="meTxt"></span><button id="logout" class="link" type="button">Abmelden</button></div>
 </dialog>
 
+<dialog id="menu">
+  <form method="dialog" class="dhead"><h2 class="big">Menüplan</h2><button class="x" aria-label="Schliessen">×</button></form>
+  <div class="wnav"><button type="button" id="wPrev" aria-label="Vorherige Woche">‹</button><b id="wLbl"></b><button type="button" id="wNext" aria-label="Nächste Woche">›</button></div>
+  <ul id="days" class="days"></ul>
+  <datalist id="dishes"></datalist>
+  <p id="menuMsg" class="msg" role="status"></p>
+  <div class="mbtns"><button id="ideas" class="wide dark" type="button">Ideen für leere Tage</button><button id="weekShop" class="wide" type="button">Ganze Woche auf den Zettel</button></div>
+</dialog>
+
 <dialog id="rec">
   <form method="dialog" class="dhead"><h2 class="big">Rezept übernehmen</h2><button class="x" aria-label="Schliessen">×</button></form>
   <form id="recForm" class="col">
@@ -167,9 +177,9 @@
   </div>
 </dialog>
 
-<div id="party" class="party" hidden aria-live="polite"><div class="pcard"><img src="logo.jpg?v=15" alt=""><p class="ptitle">Alles erledigt!</p><p>Danke fürs Einkaufen.</p></div></div>
+<div id="party" class="party" hidden aria-live="polite"><div class="pcard"><img src="logo.jpg?v=16" alt=""><p class="ptitle">Alles erledigt!</p><p>Danke fürs Einkaufen.</p></div></div>
 
 <div id="toast" role="status"><span id="tmsg"></span><button id="undo" type="button">Rückgängig</button></div>
-<script type="module" src="app.js?v=15"></script>
+<script type="module" src="app.js?v=16"></script>
 </body>
 </html>

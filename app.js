@@ -1,4 +1,4 @@
-import { firebaseConfig, appCheckSiteKey } from "./config.js?v=21";
+import { firebaseConfig, appCheckSiteKey } from "./config.js?v=26";
 
 const V = "13.4.0";
 const $ = id => document.getElementById(id);
@@ -54,6 +54,57 @@ function show(view) {
   $("f").hidden = !inList; $("chips").hidden = !inList; $("famBtn").hidden = !inList;
 }
 
+// Jahreszeit: Dekoration ums Familienbild, wechselt automatisch mit dem Datum.
+// Liegt ein eigenes Bild logo-winter.jpg / logo-fruehling.jpg / logo-sommer.jpg / logo-herbst.jpg im Ordner, wird es genommen.
+{
+  const m = new Date().getMonth() + 1;
+  const pick = new URLSearchParams(location.search).get("jahreszeit");
+  const season = ["winter", "fruehling", "sommer", "herbst"].includes(pick) ? pick : m <= 2 || m === 12 ? "winter" : m <= 5 ? "fruehling" : m <= 8 ? "sommer" : "herbst";
+  document.body.dataset.season = season;
+  const img = $("logo"), base = img.getAttribute("src"), v = base.split("?")[1] || "";
+  const own = new Image();
+  own.onload = () => { if (!document.body.dataset.festimg) img.src = own.src; };
+  own.src = `logo-${season}.jpg?${v}`;
+  const SHAPE = {
+    winter: '<path d="M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17M9 3.5l3 2 3-2M9 20.5l3-2 3 2" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none"/>',
+    fruehling: '<g fill="#ffc1d9" stroke="#c2577f" stroke-width="1"><circle cx="12" cy="6" r="4.5"/><circle cx="17.7" cy="10.2" r="4.5"/><circle cx="15.5" cy="17" r="4.5"/><circle cx="8.5" cy="17" r="4.5"/><circle cx="6.3" cy="10.2" r="4.5"/></g><circle cx="12" cy="12" r="2.6" fill="#ffd54a"/>',
+    sommer: '<path d="M12 1l2.6 7.2L22 9l-5.8 4.6L18 21l-6-4.2L6 21l1.8-7.4L2 9l7.4-.8z" fill="#ffe14d" stroke="#e0a100" stroke-width="1"/>',
+    herbst: '<path d="M12 2l2 5 4-2-1 5 5 1-4 4 2 4-5-1-1 5-2-4-2 4-1-5-5 1 2-4-4-4 5-1-1-5 4 2z" fill="#e8742c" stroke="#9c3f10" stroke-width="1"/>',
+  };
+  const box = $("season");
+  if (season === "sommer") box.insertAdjacentHTML("beforeend", '<span class="sun"></span>');
+  const n = season === "sommer" ? 5 : 9;
+  for (let i = 0; i < n; i++) {
+    const s = 12 + Math.random() * 14, dur = 7 + Math.random() * 7;
+    box.insertAdjacentHTML("beforeend", `<svg class="fl" viewBox="0 0 24 24" style="left:${(Math.random() * 96).toFixed(1)}%;width:${s.toFixed(0)}px;height:${s.toFixed(0)}px;animation-duration:${dur.toFixed(1)}s;animation-delay:-${(Math.random() * dur).toFixed(1)}s">${SHAPE[season]}</svg>`);
+  }
+}
+// Festtage: An Festen wechselt das ganze Bild oben
+{
+  const now = new Date(), y = now.getFullYear(), md = (now.getMonth() + 1) * 100 + now.getDate();
+  const easterOf = Y => { const a = Y % 19, b = Math.floor(Y / 100), c = Y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1; return new Date(Y, mo - 1, da); };
+  const motherOf = Y => { const d = new Date(Y, 4, 1); return new Date(Y, 4, 1 + ((7 - d.getDay()) % 7) + 7); };
+  const today = new Date(y, now.getMonth(), now.getDate());
+  const addD = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+  // Jedes Fest erscheint 20 Tage vorher. Dezember fest: ab 1.12. Samichlaus, ab 7.12. Weihnachten, ab 26.12. Silvester
+  const list = [];
+  for (const Y of [y - 1, y, y + 1]) {
+    list.push(["samichlaus", new Date(Y, 11, 6), 0, 5], ["weihnachten", new Date(Y, 11, 25), 0, 18], ["neujahr", new Date(Y + 1, 0, 1), 1, 6],
+      ["valentin", new Date(Y, 1, 14), 0], ["ostern", easterOf(Y), 1], ["muttertag", motherOf(Y), 0], ["halloween", new Date(Y, 9, 31), 0]);
+  }
+  const hit = list.filter(([, d, after, before = 20]) => today >= addD(d, -before) && today <= addD(d, after)).sort((a, b) => a[1] - b[1])[0];
+  const pick = new URLSearchParams(location.search).get("fest");
+  const fest = pick || (hit ? hit[0] : "");
+  // An Festtagen wechselt das ganze Bild: logo-fest-<name>.jpg (z.B. logo-fest-weihnachten.jpg).
+  // Fehlt das Bild, bleibt das Jahreszeiten-Bild.
+  if (fest) {
+    const img = $("logo"), v = (img.getAttribute("src").split("?")[1] || "");
+    const fi = new Image();
+    fi.onload = () => { document.body.dataset.festimg = fest; img.src = fi.src; };
+    fi.src = `logo-fest-${fest}.jpg?${v}`;
+    document.body.dataset.fest = fest;
+  }
+}
 // Logo scrollt weg, die Eingabe bleibt oben; dann erscheint der Name klein in der Leiste
 {
   const hero = $("hero"), setCompact = () => document.body.classList.toggle("compact", hero.getBoundingClientRect().bottom <= 0);

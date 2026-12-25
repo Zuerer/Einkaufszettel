@@ -209,3 +209,35 @@ dialog:not(.full){background:var(--bg)}
 #menu{max-height:calc(100% - 24px)}
 #f #qty{flex:none;width:84px}
 .frow.tools .ib{flex:1 1 0;width:auto}
+.days li{align-items:flex-start}
+.dlbl{padding-top:12px}
+.dmain{flex:1;display:flex;flex-direction:column;gap:6px}
+.acw{position:relative}
+.acw input{width:100%}
+.ac{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:5;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);overflow:hidden;padding:0}
+.ac[hidden]{display:none}
+.ac li{border:0;min-height:0;padding:0;display:block}
+.ac button{display:block;width:100%;text-align:left;background:none;padding:10px 14px;min-height:44px;border-radius:0;border-bottom:1px solid var(--line)}
+.ac li:last-child button{border-bottom:0}
+.dtools{display:flex;align-items:center;gap:8px}
+.stp{display:flex;align-items:center;gap:4px;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:0 2px}
+.stp button{width:36px;min-height:40px;background:none;font-size:20px;font-weight:700;color:var(--wood)}
+.stp b{min-width:18px;text-align:center;font-family:var(--head);font-size:17px}
+.stp span{font-size:13px;color:var(--mut)}
+.sm{flex:1;text-align:center;font-weight:700;font-size:14px;color:#fff;background:#1f6fb5;border-radius:10px;padding:0 10px;line-height:40px;text-decoration:none;white-space:nowrap}
+.smhint{font-size:14px;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:4px 0 8px}
+.smhint a{color:#1f6fb5;font-weight:700}
+#recPaste{margin-top:6px}
+.stp{gap:0}
+.stp button{width:32px}
+.stp b{display:flex;align-items:center;gap:2px;color:var(--ink)}
+.stp b svg{color:var(--mut)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.sm{font-size:13px;padding:0 6px}
+.dlbl{width:38px}
+.pb{flex:none;width:44px;height:44px;display:grid;place-items:center;background:var(--soft);color:var(--wood);border:1px solid var(--line);padding:0}
+.drow{display:flex;gap:8px}
+.drow .acw{flex:1}
+.sm{flex:1 1 auto}
+#rec.photo #recForm,#rec.photo #smHint{display:none}
+#rec.photo .msg{font-size:16px}

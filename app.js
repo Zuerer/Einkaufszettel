@@ -1,4 +1,4 @@
-import { firebaseConfig, appCheckSiteKey } from "./config.js?v=16";
+import { firebaseConfig, appCheckSiteKey } from "./config.js?v=18";
 
 const V = "13.4.0";
 const $ = id => document.getElementById(id);
@@ -547,8 +547,17 @@ async function start() {
 
   // ---------- Rezept-Zutaten übernehmen ----------
   let recItems = [], recFrom = [];
-  const openRec = () => { $("recMsg").textContent = ""; $("recList").innerHTML = ""; $("recAdd").hidden = true; $("rec").showModal(); };
+  function showRecItems() {
+    $("recMsg").textContent = "Wähle, was du noch kaufen musst:";
+    $("recList").innerHTML = recItems.map((x, i) => `<li><label><input type="checkbox" data-ri="${i}" ${x.basis ? "" : "checked"}> ${esc(x.name.trim())} <em>${esc(String(x.menge || "").trim())}</em></label></li>`).join("");
+    $("recAdd").hidden = false;
+  }
+  const openRec = (fromMenu, photo) => { $("rec").classList.toggle("photo", !!photo); $("recMsg").textContent = ""; $("recList").innerHTML = ""; $("recAdd").hidden = true; if (!fromMenu) $("smHint").hidden = true; $("rec").showModal(); };
   $("recBtn").addEventListener("click", () => { recFrom = []; openRec(); });
+  $("recPaste").addEventListener("click", async () => {
+    try { const t = await navigator.clipboard.readText(); if (t.trim()) $("recTxt").value = t.trim(); else $("recMsg").textContent = "In der Zwischenablage ist kein Text."; }
+    catch { $("recMsg").textContent = "Einfügen ging nicht. Tipp ins Feld und wähle «Einsetzen»."; }
+  });
   $("recForm").addEventListener("submit", async e => {
     e.preventDefault();
     const txt = $("recTxt").value.trim(), n = Math.max(1, Math.min(20, parseInt($("recN").value) || 4)), img = $("recImg").files?.[0];
@@ -556,15 +565,13 @@ async function start() {
     if (!models.length) { $("recMsg").textContent = "Die KI ist noch nicht eingeschaltet."; return; }
     $("recMsg").textContent = "Zutaten werden gesucht …"; $("recGo").disabled = true; $("recList").innerHTML = ""; $("recAdd").hidden = true;
     try {
-      const prompt = `Du hilfst bei einem Schweizer Einkaufszettel. Erstelle die Einkaufsliste für folgendes Gericht, Rezept oder diese Gerichte für ${n} Personen. Fasse gleiche Zutaten zusammen, verwende Schweizer Begriffe (z.B. Rahm, Rüebli, Poulet) und metrische Mengen. Grundzutaten wie Salz, Pfeffer, Öl und Wasser setze ans Ende mit "basis": true. Antworte nur mit JSON: Array von {"name": string, "menge": string, "basis": boolean}. Steht im Rezept eine andere Portionenzahl, rechne die Mengen auf ${n} Personen um.${img ? " Das Rezept ist auf dem Bild (z.B. Screenshot aus Cookidoo), lies die Zutatenliste davon ab." : ""}\n\n${txt.slice(0, 6000)}`;
+      const prompt = `Du hilfst bei einem Schweizer Einkaufszettel. Erstelle die Einkaufsliste für folgendes Gericht, Rezept oder diese Gerichte für ${n} Personen. Fasse gleiche Zutaten zusammen, verwende Schweizer Begriffe (z.B. Rahm, Rüebli, Poulet) und metrische Mengen. Grundzutaten wie Salz, Pfeffer, Öl und Wasser setze ans Ende mit "basis": true. Steht bei einem Gericht eine eigene Personenzahl, gilt diese. Antworte nur mit JSON: Array von {"name": string, "menge": string, "basis": boolean}. Steht im Rezept eine andere Portionenzahl, rechne die Mengen auf ${n} Personen um.${img ? " Das Rezept ist auf dem Bild (z.B. Screenshot aus Cookidoo), lies die Zutatenliste davon ab." : ""}\n\n${txt.slice(0, 6000)}`;
       const parts = img ? [prompt, { inlineData: { data: await fileB64(img, true), mimeType: "image/jpeg" } }] : [prompt];
       const r = await askAI(parts);
       let j = null; try { j = JSON.parse(r.response.text()); } catch {}
       recItems = (Array.isArray(j) ? j : []).filter(x => x && typeof x.name === "string" && x.name.trim()).slice(0, 40);
       if (!recItems.length) { $("recMsg").textContent = "Dazu habe ich keine Zutaten gefunden. Versuch es mit einem anderen Namen."; return; }
-      $("recMsg").textContent = "Wähle, was du noch kaufen musst:";
-      $("recList").innerHTML = recItems.map((x, i) => `<li><label><input type="checkbox" data-ri="${i}" ${x.basis ? "" : "checked"}> ${esc(x.name.trim())} <em>${esc(String(x.menge || "").trim())}</em></label></li>`).join("");
-      $("recAdd").hidden = false;
+      showRecItems();
     } catch (err) {
       console.error(err);
       $("recMsg").textContent = /overload/i.test(String(err)) ? "Die KI ist gerade überlastet. Bitte gleich nochmals versuchen." : "Das hat nicht geklappt. Bitte nochmals versuchen.";
@@ -580,15 +587,21 @@ async function start() {
 
   // ---------- Menüplan ----------
   const CART = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11h10.4L20 8H6.2"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg>';
+  const CAM = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
   const WD = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+  const DISHES = ["Älplermagronen", "Apfelstrudel", "Bircher Müesli", "Blumenkohlgratin", "Bratwurst mit Zwiebelsauce und Rösti", "Brätchügeli", "Cervelat mit Kartoffelsalat", "Chäschüechli", "Chili con Carne", "Chicken Curry", "Chnöpfli mit Rahmsauce", "Cordon bleu mit Pommes", "Couscous mit Gemüse", "Crêpes", "Fajitas", "Fischstäbli mit Kartoffelstock", "Flammkuchen", "Fondue", "Fondue chinoise", "Fotzelschnitten", "Frühlingsrollen", "Gemüsecurry", "Gemüsesuppe", "Gemüsewähe", "Geschnetzeltes mit Nudeln", "Gerstensuppe", "Gnocchi mit Tomatensauce", "Griessbrei", "Gschwellti mit Käse", "Hackbraten mit Kartoffelstock", "Hörnli mit Ghackets", "Hamburger", "Kartoffelgratin", "Kartoffelstock mit Hackfleischsauce", "Kürbissuppe", "Käseschnitte", "Käsewähe", "Lachs mit Reis und Gemüse", "Lasagne", "Linsensuppe", "Maluns", "Minestrone", "Moussaka", "Nudelsuppe", "Omelette", "Ofengemüse mit Feta", "Ofenkartoffeln mit Quark", "Pasta Carbonara", "Pasta mit Pesto", "Penne all'arrabbiata", "Pizza", "Polenta mit Ragout", "Poulet aus dem Ofen", "Pouletbrüstli mit Reis", "Pouletgeschnetzeltes", "Quiche Lorraine", "Raclette", "Ratatouille", "Ravioli", "Rindsvoressen", "Risotto", "Pilzrisotto", "Rösti mit Spiegelei", "Rüeblisuppe", "Salat mit Pouletstreifen", "Schnitzel mit Pommes", "Spaghetti Bolognese", "Spaghetti mit Tomatensauce", "Spargeln mit Schinken", "Spinatwähe", "Suppe und Brot", "Tacos", "Tomatensuppe", "Tortellini in Rahmsauce", "Wienerli mit Kartoffelsalat", "Wok-Gemüse mit Nudeln", "Zürcher Geschnetzeltes", "Zucchetti-Gratin", "Zwiebelwähe", "Apfelwähe", "Capuns", "Pizokel", "Hackplätzli mit Teigwaren", "Fleischkäse mit Kartoffelsalat", "Saucisson mit Lauch", "Papet vaudois", "Fischknusperli mit Salat", "Pasta al Forno", "Gefüllte Peperoni", "Kartoffelsuppe", "Lauchwähe", "Cannelloni", "Sushi", "Pad Thai", "Burrito", "Shakshuka", "Schinkengipfeli", "Ghackets und Hörnli", "Bündner Gerstensuppe", "Rösti-Pfanne", "Käsespätzli", "Rahmschnitzel mit Nudeln"];
+  const norm = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ae/g, "a").replace(/oe/g, "o").replace(/ue/g, "u");
   const dkey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const menuOf = () => (meta.menu && typeof meta.menu === "object" ? meta.menu : {});
+  const swissmilkUrl = name => "https://www.swissmilk.ch/de/suche/?q=" + encodeURIComponent(name);
+  let lastP = 4; try { lastP = Math.max(1, Math.min(20, parseInt(localStorage.getItem("ez-port")) || 4)); } catch {}
   let wOff = 0;
   function weekDays() {
     const t = new Date(); t.setHours(12, 0, 0, 0);
     t.setDate(t.getDate() - ((t.getDay() + 6) % 7) + wOff * 7);
     return Array.from({ length: 7 }, (_, i) => { const d = new Date(t); d.setDate(t.getDate() + i); return d; });
   }
+  const portOf = e => Math.max(1, Math.min(20, parseInt(e?.p) || lastP));
   function renderMenu() {
     if (!$("menu").open) return;
     const days = weekDays(), m = menuOf(), now = dkey(new Date());
@@ -596,37 +609,103 @@ async function start() {
     $("wLbl").textContent = wOff === 0 ? "Diese Woche" : wOff === 1 ? "Nächste Woche" : wOff === -1 ? "Letzte Woche" : `${f(days[0])} – ${f(days[6])}`;
     const focused = document.activeElement?.dataset?.day;
     $("days").innerHTML = days.map(d => {
-      const k = dkey(d), e = m[k] || {}, name = e.name || "";
+      const k = dkey(d), e = m[k] || {}, name = e.name || "", p = portOf(e);
       const val = k === focused ? document.activeElement.value : name;
       return `<li class="${k === now ? "today" : ""}"><span class="dlbl"><b>${WD[d.getDay()]}</b>${f(d)}</span>
-        <input data-day="${k}" list="dishes" value="${esc(val)}" placeholder="Was gibt es?" aria-label="Gericht am ${WD[d.getDay()]} ${f(d)}" enterkeyhint="done">
-        ${name ? `<button type="button" class="zb${e.list ? " ok" : ""}" data-shop="${k}" aria-label="${e.list ? "Zutaten sind auf dem Zettel, nochmals übernehmen" : "Zutaten auf den Zettel"}" title="Zutaten auf den Zettel">${e.list ? "✓" : CART}</button>` : ""}</li>`;
+        <div class="dmain"><div class="drow"><div class="acw"><input data-day="${k}" value="${esc(val)}" placeholder="Was gibt es?" autocomplete="off" aria-label="Gericht am ${WD[d.getDay()]} ${f(d)}" enterkeyhint="done"><ul class="ac" hidden></ul></div><button type="button" class="pb" data-photo="${k}" aria-label="Rezept fotografieren, z.B. am Thermomix" title="Rezept fotografieren">${CAM}</button></div>
+        ${name ? `<div class="dtools"><span class="stp"><button type="button" data-pm="${k}" data-v="-1" aria-label="Weniger Portionen">−</button><b title="Portionen"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg>${p}<span class="vh"> Portionen</span></b><button type="button" data-pm="${k}" data-v="1" aria-label="Mehr Portionen">+</button></span>
+          <a class="sm" href="${esc(swissmilkUrl(name))}" target="_blank" rel="noopener">Swissmilk</a>
+          <button type="button" class="zb${e.list ? " ok" : ""}" data-shop="${k}" aria-label="${e.list ? "Zutaten sind auf dem Zettel, nochmals übernehmen" : "Zutaten auf den Zettel"}" title="Zutaten auf den Zettel">${e.list ? "✓" : CART}</button></div>` : ""}</div></li>`;
     }).join("");
-    const past = [...new Set(Object.values(m).map(x => x && x.name).filter(Boolean))].slice(-60);
-    $("dishes").innerHTML = past.map(n => `<option value="${esc(n)}">`).join("");
     if (focused) { const el = $("days").querySelector(`[data-day="${focused}"]`); el?.focus(); }
   }
   function setDish(k, name) {
     name = name.trim().slice(0, 80);
     const old = menuOf()[k] || {};
     if ((old.name || "") === name) return;
-    const v = { name, by: meName, list: false };
+    const v = { name, by: meName, list: false, p: portOf(old) };
     meta.menu = { ...menuOf(), [k]: v }; saveMeta({ menu: { [k]: v } });
+  }
+  // Vorschläge beim Tippen: eigene frühere Menüs zuerst, dann bekannte Gerichte
+  function suggest(inp) {
+    const box = inp.nextElementSibling, q = norm(inp.value.trim());
+    if (!q) { box.hidden = true; return; }
+    const own = [...new Set(Object.values(menuOf()).map(x => x && x.name).filter(Boolean))].reverse();
+    const all = [...new Set([...own, ...DISHES])];
+    const starts = all.filter(n => norm(n).startsWith(q)), words = all.filter(n => !norm(n).startsWith(q) && norm(n).split(/[\s-]+/).some(w => w.startsWith(q))), inside = all.filter(n => !starts.includes(n) && !words.includes(n) && norm(n).includes(q));
+    const res = [...starts, ...words, ...inside].filter(n => norm(n) !== q).slice(0, 6);
+    box.innerHTML = res.map(n => `<li><button type="button" data-pick="${esc(n)}">${esc(n)}</button></li>`).join("");
+    box.hidden = !res.length;
   }
   function shopDishes(keys) {
     const m = menuOf(), ds = keys.filter(k => m[k]?.name);
     if (!ds.length) { $("menuMsg").textContent = "Trag zuerst ein Gericht ein."; return; }
     recFrom = ds;
-    $("recTxt").value = ds.length === 1 ? m[ds[0]].name : "Mehrere Gerichte, alle Zutaten zusammen einkaufen:\n" + ds.map(k => "- " + m[k].name).join("\n");
+    if (ds.length === 1) {
+      $("recTxt").value = m[ds[0]].name; $("recN").value = portOf(m[ds[0]]);
+      $("smLink").href = swissmilkUrl(m[ds[0]].name); $("smHint").hidden = false;
+    } else {
+      $("recTxt").value = "Mehrere Gerichte, alle Zutaten zusammen einkaufen:\n" + ds.map(k => `- ${m[k].name} (für ${portOf(m[k])} Personen)`).join("\n");
+      $("recN").value = lastP; $("smHint").hidden = true;
+    }
     $("recImg").value = "";
-    $("menu").close(); openRec(); $("recForm").requestSubmit();
+    $("menu").close(); openRec(ds.length === 1);
+    if (ds.length > 1) $("recForm").requestSubmit();
   }
   $("menuBtn").addEventListener("click", () => { wOff = 0; $("menuMsg").textContent = ""; $("menu").showModal(); renderMenu(); });
   $("wPrev").addEventListener("click", () => { wOff--; $("menuMsg").textContent = ""; renderMenu(); });
   $("wNext").addEventListener("click", () => { wOff++; $("menuMsg").textContent = ""; renderMenu(); });
-  $("days").addEventListener("change", e => { const k = e.target.dataset?.day; if (k) { setDish(k, e.target.value); e.target.blur(); renderMenu(); } });
+  $("days").addEventListener("input", e => { if (e.target.dataset?.day) suggest(e.target); });
+  $("days").addEventListener("change", e => { const k = e.target.dataset?.day; if (k) { setDish(k, e.target.value); setTimeout(renderMenu, 0); } });
+  $("days").addEventListener("focusout", e => { if (e.target.dataset?.day) setTimeout(() => { const b = e.target.nextElementSibling; if (b) b.hidden = true; }, 150); });
   $("days").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.dataset?.day) { e.preventDefault(); e.target.blur(); } });
-  $("days").addEventListener("click", e => { const b = e.target.closest("[data-shop]"); if (b) shopDishes([b.dataset.shop]); });
+  $("days").addEventListener("pointerdown", e => { if (e.target.closest("[data-pick]")) e.preventDefault(); });
+  $("days").addEventListener("click", e => {
+    const pk = e.target.closest("[data-pick]");
+    if (pk) { const inp = pk.closest(".acw").querySelector("input"); inp.value = pk.dataset.pick; setDish(inp.dataset.day, inp.value); inp.blur(); renderMenu(); return; }
+    const pm = e.target.closest("[data-pm]");
+    if (pm) {
+      const k = pm.dataset.pm, e0 = menuOf()[k] || {}, p = Math.max(1, Math.min(20, portOf(e0) + (+pm.dataset.v)));
+      lastP = p; try { localStorage.setItem("ez-port", p); } catch {}
+      const v = { ...e0, p }; meta.menu = { ...menuOf(), [k]: v }; saveMeta({ menu: { [k]: { p } } }); renderMenu(); return;
+    }
+    const ph = e.target.closest("[data-photo]"); if (ph) { photoDay = ph.dataset.photo; $("dayPhoto").click(); return; }
+    const b = e.target.closest("[data-shop]"); if (b) shopDishes([b.dataset.shop]);
+  });
+  // Rezept fotografieren (z.B. Cookidoo am Thermomix): Gericht eintragen und Zutaten vorbereiten
+  let photoDay = null;
+  $("dayPhoto").addEventListener("change", async e => {
+    const files = [...(e.target.files || [])].slice(0, 4); e.target.value = "";
+    const k = photoDay; if (!files.length || !k) return;
+    if (!models.length) { $("menuMsg").textContent = "Die KI ist noch nicht eingeschaltet."; return; }
+    const p = portOf(menuOf()[k]);
+    recFrom = [k]; $("recTxt").value = ""; $("recImg").value = ""; $("recN").value = p; $("smHint").hidden = true;
+    $("menu").close(); openRec(true, true);
+    $("recMsg").textContent = files.length > 1 ? `${files.length} Fotos werden gelesen …` : "Foto wird gelesen …"; $("recGo").disabled = true;
+    try {
+      const imgs = [];
+      for (const f of files) imgs.push({ inlineData: { data: await fileB64(f, true), mimeType: "image/jpeg" } });
+      const prompt = `Auf ${imgs.length > 1 ? "den Fotos" : "dem Foto"} ist ein Rezept, oft ein Cookidoo-Rezept auf dem Bildschirm eines Thermomix oder Handys, eventuell schräg fotografiert oder mit Spiegelungen. Lies den Namen des Gerichts, die Portionenzahl des Rezepts und die Zutatenliste genau ab. Erfinde nichts, was nicht zu sehen ist. Rechne die Mengen von der Portionenzahl des Rezepts auf ${p} Personen um. Verwende Schweizer Begriffe (z.B. Rahm, Rüebli, Poulet). Grundzutaten wie Salz, Pfeffer, Öl und Wasser markiere mit "basis": true. Antworte nur mit JSON: {"titel": string, "portionen": number, "zutaten": [{"name": string, "menge": string, "basis": boolean}]}`;
+      const r = await askAI([prompt, ...imgs]);
+      let j = null; try { j = JSON.parse(r.response.text()); } catch {}
+      const titel = String(j?.titel || "").trim();
+      recItems = (Array.isArray(j?.zutaten) ? j.zutaten : []).filter(x => x && typeof x.name === "string" && x.name.trim()).slice(0, 40);
+      if (titel) { setDish(k, titel); $("recTxt").value = titel; }
+      if (!recItems.length) { $("recMsg").textContent = titel ? `«${titel}» eingetragen, aber keine Zutaten gefunden. Fotografiere die Zutatenliste nochmals näher.` : "Auf dem Foto habe ich kein Rezept gefunden. Versuch es nochmals näher und ohne Spiegelung."; return; }
+      // Zutaten direkt auf den Zettel, Grundzutaten (Salz, Öl …) nur auf Wunsch
+      const main = recItems.filter(x => !x.basis), basis = recItems.filter(x => x.basis);
+      main.forEach(x => add(x.name.trim(), String(x.menge || "").trim()));
+      const mm = { [k]: { ...(menuOf()[k] || {}), list: true } }; meta.menu = { ...menuOf(), ...mm }; saveMeta({ menu: mm });
+      const info = `${titel ? `«${titel}» ist im Menüplan. ` : ""}${main.length} Zutaten für ${p} Personen sind auf dem Zettel${j?.portionen && +j.portionen !== p ? ` (Rezept war für ${+j.portionen}, umgerechnet)` : ""}.`;
+      recFrom = [];
+      if (!basis.length) { $("rec").close(); toast(info, []); return; }
+      recItems = basis; showRecItems();
+      $("recMsg").textContent = info + " Brauchst du davon auch etwas?";
+    } catch (err) {
+      console.error(err);
+      $("recMsg").textContent = /overload/i.test(String(err)) ? "Die KI ist gerade überlastet. Bitte gleich nochmals versuchen." : "Das hat nicht geklappt. Bitte nochmals versuchen.";
+    } finally { $("recGo").disabled = false; }
+  });
   $("weekShop").addEventListener("click", () => shopDishes(weekDays().map(dkey).filter(k => !menuOf()[k]?.list)));
   $("ideas").addEventListener("click", async () => {
     const days = weekDays().map(dkey), m = menuOf(), empty = days.filter(k => !m[k]?.name);
@@ -636,7 +715,7 @@ async function start() {
     $("menuMsg").textContent = "Ideen werden gesucht …"; $("ideas").disabled = true;
     try {
       const mon = new Date().toLocaleString("de-CH", { month: "long" });
-      const prompt = `Schlage ${empty.length} verschiedene Abendessen für eine Schweizer Familie mit Kindern vor, passend zur Jahreszeit (${mon}). Abwechslungsreich (Fleisch, Vegi, Pasta, Fisch), einfach zu kochen, kurze Namen auf Deutsch mit Schweizer Begriffen. ${had.length ? "Diese Gerichte gab es schon, wiederhole sie nicht: " + had.join(", ") + ". " : ""}Antworte nur mit JSON: Array von Strings.`;
+      const prompt = `Schlage ${empty.length} verschiedene Abendessen für eine Schweizer Familie mit Kindern vor, passend zur Jahreszeit (${mon}). Abwechslungsreich (Fleisch, Vegi, Pasta, Fisch), einfach zu kochen, kurze Namen auf Deutsch mit Schweizer Begriffen, so wie man sie auf swissmilk.ch findet. ${had.length ? "Diese Gerichte gab es schon, wiederhole sie nicht: " + had.join(", ") + ". " : ""}Antworte nur mit JSON: Array von Strings.`;
       const r = await askAI([prompt]);
       let j = null; try { j = JSON.parse(r.response.text()); } catch {}
       const ideas = (Array.isArray(j) ? j : []).filter(x => typeof x === "string" && x.trim());

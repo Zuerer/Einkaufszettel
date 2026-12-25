@@ -18,17 +18,17 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Frässzettu">
-<link rel="manifest" href="manifest.webmanifest?v=16">
-<link rel="icon" href="favicon.png?v=16">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=16">
+<link rel="manifest" href="manifest.webmanifest?v=18">
+<link rel="icon" href="favicon.png?v=18">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=18">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=18">
 </head>
 <body>
 <div class="hero" id="hero"><div class="wrap">
-  <img class="logo" src="logo.jpg?v=16" alt="Frässzettu: unsere Familie mit dem Einkaufswagen" width="960" height="640">
+  <img class="logo" src="logo.jpg?v=18" alt="Frässzettu: unsere Familie mit dem Einkaufswagen" width="960" height="640">
 </div></div>
 <header id="hdr"><div class="wrap">
   <div class="top">
@@ -137,7 +137,7 @@
   <form method="dialog" class="dhead"><h2 class="big">Menüplan</h2><button class="x" aria-label="Schliessen">×</button></form>
   <div class="wnav"><button type="button" id="wPrev" aria-label="Vorherige Woche">‹</button><b id="wLbl"></b><button type="button" id="wNext" aria-label="Nächste Woche">›</button></div>
   <ul id="days" class="days"></ul>
-  <datalist id="dishes"></datalist>
+  <input id="dayPhoto" type="file" accept="image/*" multiple hidden>
   <p id="menuMsg" class="msg" role="status"></p>
   <div class="mbtns"><button id="ideas" class="wide dark" type="button">Ideen für leere Tage</button><button id="weekShop" class="wide" type="button">Ganze Woche auf den Zettel</button></div>
 </dialog>
@@ -145,8 +145,10 @@
 <dialog id="rec">
   <form method="dialog" class="dhead"><h2 class="big">Rezept übernehmen</h2><button class="x" aria-label="Schliessen">×</button></form>
   <form id="recForm" class="col">
+    <p id="smHint" class="smhint" hidden>Für die genauen Mengen: <a id="smLink" href="https://www.swissmilk.ch/de/rezepte-kochideen/" target="_blank" rel="noopener">Rezept auf Swissmilk öffnen</a>, die Zutatenliste kopieren und hier einfügen, oder einen Screenshot davon wählen. Sonst schätzt die KI die Zutaten.</p>
     <label for="recTxt">Gericht oder Rezept</label>
     <textarea id="recTxt" rows="4" placeholder="z.B. Zürcher Geschnetzeltes, oder die kopierte Zutatenliste hier einfügen"></textarea>
+    <button id="recPaste" class="wide dark" type="button">Kopierte Zutaten einfügen</button>
     <label for="recImg">oder Screenshot / Foto vom Rezept (z.B. Cookidoo)</label>
     <input id="recImg" type="file" accept="image/*">
     <label for="recN">Für wie viele Personen?</label>
@@ -177,9 +179,9 @@
   </div>
 </dialog>
 
-<div id="party" class="party" hidden aria-live="polite"><div class="pcard"><img src="logo.jpg?v=16" alt=""><p class="ptitle">Alles erledigt!</p><p>Danke fürs Einkaufen.</p></div></div>
+<div id="party" class="party" hidden aria-live="polite"><div class="pcard"><img src="logo.jpg?v=18" alt=""><p class="ptitle">Alles erledigt!</p><p>Danke fürs Einkaufen.</p></div></div>
 
 <div id="toast" role="status"><span id="tmsg"></span><button id="undo" type="button">Rückgängig</button></div>
-<script type="module" src="app.js?v=16"></script>
+<script type="module" src="app.js?v=18"></script>
 </body>
 </html>

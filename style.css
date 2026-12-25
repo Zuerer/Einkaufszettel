@@ -249,3 +249,6 @@ dialog:not(.full){background:var(--bg)}
 .tb.on{background:#fff;color:var(--red);border-color:#fff}
 .frow.tools .tb{flex:1 1 0;width:auto;height:auto;display:flex}
 .frow.tools .tb[hidden]{display:none}
+.tabbtns{display:flex;gap:14px}
+.renf{display:flex;gap:8px;width:100%;padding:6px 0}
+.renf input{flex:1;height:44px;border:1px solid var(--line);background:var(--soft);color:var(--ink)}

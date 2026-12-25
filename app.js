@@ -1,4 +1,4 @@
-import { firebaseConfig, appCheckSiteKey } from "./config.js?v=19";
+import { firebaseConfig, appCheckSiteKey } from "./config.js?v=21";
 
 const V = "13.4.0";
 const $ = id => document.getElementById(id);
@@ -150,7 +150,7 @@ async function start() {
 
   // ---------- Daten ----------
   let me = "", meName = "", list = null, items = new Map(), unsubItems = null, unsubLists = null, editing = null, lastDel = [], tt, loaded = false;
-  let meta = { tabs: ["Einkauf"], freq: {}, spent: [] }, firstSnap = true, unseen = 0, expanded = null, popId = null;
+  let meta = { tabs: ["Einkauf"], freq: {}, spent: [] }, firstSnap = true, unseen = 0, expanded = null, popId = null, renTab = null;
   let curTab = ""; try { curTab = localStorage.getItem("ez-tab") || ""; } catch {}
   const tabs = () => (Array.isArray(meta.tabs) && meta.tabs.length ? meta.tabs : ["Einkauf"]);
   const tabOf = it => (it.tab && tabs().includes(it.tab) ? it.tab : tabs()[0]);
@@ -241,7 +241,7 @@ async function start() {
     $("doneH").hidden = !done.length; $("clear").hidden = !done.length;
     $("empty").hidden = !loaded || all.length > 0;
     $("count").innerHTML = !loaded ? "" : open.length ? `<b>${open.length}</b> Artikel offen` : all.length ? "<b>Alles im Korb!</b>" : "";
-    $("sub").textContent = open.length ? "Was brauchen wir noch?" : "Was brauchen wir?";
+    $("sub").textContent = open.length ? "Was bruchemer no?" : "Was bruchemer?";
     // Häufige Artikel als Schnellauswahl
     const have = new Set(open.map(i => i.name.toLowerCase()));
     const fav = Object.values(meta.freq || {}).filter(f => f && f.name && f.n > 0).sort((a, b) => b.n - a.n).map(f => f.name);
@@ -258,7 +258,10 @@ async function start() {
     renderTabList();
   }
   function renderTabList() {
-    $("tabList").innerHTML = tabs().map((t, i) => `<li><span>${esc(t)}${i === 0 ? ' <span class="tag">· Hauptliste</span>' : ""}</span>${i > 0 ? `<button class="link" type="button" data-rmtab="${esc(t)}">Entfernen</button>` : ""}</li>`).join("");
+    $("tabList").innerHTML = tabs().map((t, i) => renTab === t
+      ? `<li><form class="renf" data-old="${esc(t)}"><input name="n" value="${esc(t)}" maxlength="30" aria-label="Neuer Name für ${esc(t)}" enterkeyhint="done"><button type="submit" class="link">OK</button></form></li>`
+      : `<li><span>${esc(t)}${i === 0 ? ' <span class="tag">· Hauptliste</span>' : ""}</span><span class="tabbtns"><button class="link" type="button" data-rentab="${esc(t)}">Umbenennen</button>${i > 0 ? `<button class="link" type="button" data-rmtab="${esc(t)}">Entfernen</button>` : ""}</span></li>`).join("");
+    if (renTab) { const inp = $("tabList").querySelector(".renf input"); inp?.focus(); inp?.select(); }
   }
   function renderMembers() {
     if (!list) return;
@@ -464,7 +467,23 @@ async function start() {
     meta.tabs = [...tabs(), n]; saveMeta({ tabs: meta.tabs });
     $("tabName").value = ""; curTab = n; try { localStorage.setItem("ez-tab", n); } catch {} render();
   });
+  $("tabList").addEventListener("submit", e => {
+    e.preventDefault();
+    const f = e.target.closest(".renf"); if (!f) return;
+    const old = f.dataset.old, n = f.elements.n.value.trim().slice(0, 30);
+    renTab = null;
+    if (!n || n === old || tabs().some(t => t !== old && t.toLowerCase() === n.toLowerCase())) { renderTabList(); return; }
+    const main = tabs()[0];
+    // Artikel und Ausgaben ziehen mit um
+    [...items.values()].filter(i => i.tab === old || (old === main && !tabs().includes(i.tab))).forEach(i => put({ ...i, tab: n }));
+    meta.tabs = tabs().map(t => (t === old ? n : t));
+    const sp = (Array.isArray(meta.spent) ? meta.spent : []).map(x => (x && x.tab === old ? { ...x, tab: n } : x));
+    meta.spent = sp; saveMeta({ tabs: meta.tabs, spent: sp });
+    if (activeTab() === old || curTab === old) { curTab = n; try { localStorage.setItem("ez-tab", n); } catch {} }
+    renderTabList(); render();
+  });
   $("tabList").addEventListener("click", e => {
+    const r = e.target.closest("[data-rentab]"); if (r) { renTab = r.dataset.rentab; renderTabList(); return; }
     const b = e.target.closest("[data-rmtab]"); if (!b) return;
     const t = b.dataset.rmtab, main = tabs()[0];
     // Artikel der entfernten Liste wandern in die Hauptliste

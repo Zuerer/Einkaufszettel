@@ -18,17 +18,17 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Frässzettu">
-<link rel="manifest" href="manifest.webmanifest?v=27">
-<link rel="icon" href="favicon.png?v=27">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=27">
+<link rel="manifest" href="manifest.webmanifest?v=29">
+<link rel="icon" href="favicon.png?v=29">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=29">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
-<link rel="stylesheet" href="style.css?v=27">
+<link rel="stylesheet" href="style.css?v=29">
 </head>
 <body>
 <div class="hero" id="hero"><div class="wrap"><div class="lw" id="lw">
-  <img class="logo" id="logo" src="logo.jpg?v=27" alt="Frässzettu: unsere Familie mit dem Einkaufswagen" width="960" height="640"><div class="season" id="season" aria-hidden="true"></div></div>
+  <img class="logo" id="logo" src="logo.jpg?v=29" alt="Frässzettu: unsere Familie mit dem Einkaufswagen" width="960" height="640"><div class="season" id="season" aria-hidden="true"></div><div class="hats" id="hats"></div></div>
 </div></div>
 <header id="hdr"><div class="wrap">
   <div class="top">
@@ -82,6 +82,7 @@
   </section>
 
   <section id="vList" hidden>
+    <div id="bdNote" aria-live="polite"></div>
     <div class="tabs" id="tabs" role="tablist" aria-label="Listen"></div>
     <div class="bar"><span id="count"></span><button class="link" id="clear" type="button" hidden>Erledigte löschen</button></div>
     <ul id="open"></ul>
@@ -120,6 +121,21 @@
     <input id="tabName" placeholder="z.B. Apotheke">
     <button class="wide" type="submit">Liste hinzufügen</button>
   </form>
+  <h3 class="dsub">Geburtstage</h3>
+  <p class="small">Nur eure Familie sieht diese Angaben. Am Geburtstag gratuliert die App und setzt dem Geburtstagskind auf dem Bild einen Partyhut auf.</p>
+  <ul id="bdList" class="tablist"></ul>
+  <form id="bdForm" class="col">
+    <label for="bdName">Name</label><input id="bdName" autocomplete="off" maxlength="30">
+    <label for="bdDate">Geburtsdatum</label><input id="bdDate" type="date">
+    <label for="bdPos">Auf dem Familienbild</label>
+    <select id="bdPos"><option value="0">nicht auf dem Bild</option><option value="1">1. von links</option><option value="2">2. von links</option><option value="3">3. von links</option><option value="4">4. von links</option><option value="5">5. von links</option><option value="6">6. von links</option><option value="7">7. von links</option><option value="8">8. von links</option></select>
+    <button class="wide" type="submit">Geburtstag hinzufügen</button>
+  </form>
+  <details class="bdp"><summary>Ganze Liste auf einmal einfügen</summary>
+    <textarea id="bdPaste" rows="6" placeholder="Pro Zeile: Name TT.MM.JJJJ&#10;in der Reihenfolge von links auf dem Bild"></textarea>
+    <button id="bdPasteGo" class="wide dark" type="button">Liste übernehmen</button>
+  </details>
+  <p id="bdMsg" class="msg" role="status"></p>
   <h3 class="dsub">Hinweise</h3>
   <p class="small">Wenn jemand etwas einträgt, siehst du es sofort in der App.</p>
   <button id="notifBtn" class="wide dark" type="button" hidden>Hinweise auf diesem Gerät erlauben</button>
@@ -179,9 +195,9 @@
   </div>
 </dialog>
 
-<div id="party" class="party" hidden aria-live="polite"><div class="pcard"><img src="logo.jpg?v=27" alt=""><p class="ptitle">Alles erledigt!</p><p>Danke fürs Einkaufen.</p></div></div>
+<div id="party" class="party" hidden aria-live="polite"><div class="pcard"><img src="logo.jpg?v=29" alt=""><p class="ptitle">Alles erledigt!</p><p>Danke fürs Einkaufen.</p></div></div>
 
 <div id="toast" role="status"><span id="tmsg"></span><button id="undo" type="button">Rückgängig</button></div>
-<script type="module" src="app.js?v=27"></script>
+<script type="module" src="app.js?v=29"></script>
 </body>
 </html>

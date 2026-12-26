@@ -1,4 +1,4 @@
-import { firebaseConfig, appCheckSiteKey } from "./config.js?v=27";
+import { firebaseConfig, appCheckSiteKey } from "./config.js?v=29";
 
 const V = "13.4.0";
 const $ = id => document.getElementById(id);
@@ -63,7 +63,7 @@ function show(view) {
   document.body.dataset.season = season;
   const img = $("logo"), base = img.getAttribute("src"), v = base.split("?")[1] || "";
   const own = new Image();
-  own.onload = () => { if (!document.body.dataset.festimg) img.src = own.src; };
+  own.onload = () => { if (!document.body.dataset.festimg) { window.ezHeroSrc = own.src; if (!document.body.dataset.bdimg) img.src = own.src; } };
   own.src = `logo-${season}.jpg?${v}`;
 }
 // Festtage: An Festen wechselt das ganze Bild oben
@@ -87,7 +87,7 @@ function show(view) {
   if (fest) {
     const img = $("logo"), v = (img.getAttribute("src").split("?")[1] || "");
     const fi = new Image();
-    fi.onload = () => { document.body.dataset.festimg = fest; img.src = fi.src; };
+    fi.onload = () => { document.body.dataset.festimg = fest; window.ezHeroSrc = fi.src; if (!document.body.dataset.bdimg) img.src = fi.src; };
     fi.src = `logo-fest-${fest}.jpg?${v}`;
     document.body.dataset.fest = fest;
   }
@@ -105,11 +105,13 @@ function show(view) {
     valentin: ["rise", 9, () => HEART(["#e8243c", "#ff6b8b", "#ff9db4"][Math.floor(Math.random() * 3)])],
     muttertag: ["rise", 9, () => HEART(["#ff6b8b", "#ff9db4", "#ffc1d9"][Math.floor(Math.random() * 3)])],
     ostern: ["fall", 9, () => { const c = ["#ff6b8b", "#ffd23f", "#7ad0ff", "#8be36a", "#b388ff"][Math.floor(Math.random() * 5)]; return `<ellipse cx="12" cy="13" rx="7.5" ry="9.5" fill="${c}" stroke="#3a2a20" stroke-width="1.4"/><path d="M5 12q3.5-2.5 7 0t7 0" stroke="#fff" stroke-width="1.8" fill="none"/><circle cx="9" cy="16.5" r="1.2" fill="#fff"/><circle cx="15" cy="16.5" r="1.2" fill="#fff"/>`; }],
+    geburtstag: ["fall", 16, () => { const c = ["#ff6b8b", "#ffd23f", "#7ad0ff", "#8be36a", "#b388ff", "#ff9f43"][Math.floor(Math.random() * 6)]; return Math.random() < .5 ? `<rect x="8" y="5" width="8" height="14" rx="1.5" fill="${c}" stroke="#2a1a10" stroke-width="1"/>` : `<path d="M4 14q4-8 8 0t8 0" stroke="${c}" stroke-width="3.4" fill="none" stroke-linecap="round"/>`; }],
     neujahr: ["burst", 6, () => { const c = ["#ffd23f", "#ff6b8b", "#7ad0ff", "#8be36a", "#fff"][Math.floor(Math.random() * 5)]; return Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6; return `<path d="M${(12 + Math.cos(a) * 3).toFixed(1)} ${(12 + Math.sin(a) * 3).toFixed(1)}L${(12 + Math.cos(a) * 11).toFixed(1)} ${(12 + Math.sin(a) * 11).toFixed(1)}" stroke="${c}" stroke-width="1.6" stroke-linecap="round"/>`; }).join("") + `<circle cx="12" cy="12" r="1.6" fill="#fff"/>`; }],
   };
-  const kind = FX[fest] ? fest : season;
+  window.ezFx = k => {
+  const kind = FX[k] ? k : FX[fest] ? fest : season;
   const [type, n, shape] = FX[kind] || FX.herbst;
-  const box = $("season"); box.dataset.fx = type;
+  const box = $("season"); box.querySelectorAll(".fx,.sun").forEach(e => e.remove()); box.dataset.fx = type;
   if (kind === "sommer") box.insertAdjacentHTML("beforeend", '<span class="sun"></span>');
   for (let i = 0; i < n; i++) {
     const big = type === "burst" ? 40 + Math.random() * 35 : type === "fly" ? 26 + Math.random() * 14 : 14 + Math.random() * 14;
@@ -117,6 +119,8 @@ function show(view) {
     const pos = type === "burst" ? `left:${(3 + Math.random() * 85).toFixed(1)}%;top:${(1 + Math.random() * 16).toFixed(1)}%` : type === "fly" ? `top:${(4 + Math.random() * 55).toFixed(1)}%` : `left:${(Math.random() * 96).toFixed(1)}%`;
     box.insertAdjacentHTML("beforeend", `<svg class="fx ${type}" viewBox="0 0 24 24" style="${pos};width:${big.toFixed(0)}px;height:${big.toFixed(0)}px;animation-duration:${dur.toFixed(1)}s;animation-delay:-${(Math.random() * dur).toFixed(1)}s">${shape()}</svg>`);
   }
+  };
+  window.ezFx("");
 }
 // Logo scrollt weg, die Eingabe bleibt oben; dann erscheint der Name klein in der Leiste
 {
@@ -258,7 +262,7 @@ async function start() {
       const m = new Map();
       snap.docs.forEach(d => {
         const x = d.data();
-        if (d.id === "_meta") { meta = { tabs: ["Einkauf"], freq: {}, spent: [], ...x }; queueMicrotask(renderMenu); return; }
+        if (d.id === "_meta") { meta = { tabs: ["Einkauf"], freq: {}, spent: [], ...x }; queueMicrotask(renderMenu); queueMicrotask(renderBdays); return; }
         if (x?.name) m.set(d.id, { ...x, id: d.id });
       });
       if (!firstSnap && !snap.metadata.hasPendingWrites) {
@@ -810,6 +814,71 @@ async function start() {
       console.error(err);
       $("menuMsg").textContent = /overload/i.test(String(err)) ? "Die KI ist gerade überlastet. Bitte gleich nochmals versuchen." : "Das hat nicht geklappt. Bitte nochmals versuchen.";
     } finally { $("ideas").disabled = false; }
+  });
+
+  // ---------- Geburtstage ----------
+  // Gespeichert nur in der geschützten Familienliste (Firestore), nie im öffentlichen Code.
+  // Kopfpositionen auf dem Familienbild (Prozent), Platz 1–8 von links wie in der Liste des Nutzers.
+  const HEADS = [[20.8, 21], [34.1, 20], [44.9, 20], [50.8, 4.5], [60.2, 7], [55.3, 26], [65.5, 35], [73.2, 35]];
+  const bdOf = () => (Array.isArray(meta.bdays) ? meta.bdays : []).filter(b => b && b.name && /^\d{4}-\d{2}-\d{2}$/.test(b.date || ""));
+  const bdNext = b => { const t = new Date(); t.setHours(0, 0, 0, 0); const [y, m, d] = b.date.split("-").map(Number); let n = new Date(t.getFullYear(), m - 1, d); if (n < t) n = new Date(t.getFullYear() + 1, m - 1, d); return { days: Math.round((n - t) / 864e5), age: n.getFullYear() - y }; };
+  const names = a => a.length === 1 ? a[0] : a.slice(0, -1).join(", ") + " und " + a[a.length - 1];
+  let bdShown = "", bdSlot = null;
+  // Neuer Tag (App über Mitternacht offen oder wieder geöffnet): Seite neu laden, damit Bild und Zeichen stimmen
+  const dayNow = () => new Date().toDateString(); let dayLoaded = dayNow();
+  const dayCheck = () => { if (dayNow() !== dayLoaded) { dayLoaded = dayNow(); location.reload(); } };
+  setInterval(dayCheck, 60000); document.addEventListener("visibilitychange", () => { if (!document.hidden) dayCheck(); });
+  function renderBdays() {
+    const list = bdOf();
+    $("bdList").innerHTML = list.length ? list.map((b, i) => { const [y, m, d] = b.date.split("-"); return `<li><span>${esc(b.name)} <span class="tag">· ${+d}.${+m}.${y}${b.pos ? ` · ${b.pos}. von links` : ""}</span></span><button class="link" type="button" data-rmbd="${i}">Entfernen</button></li>`; }).join("") : '<li class="muted">Noch keine Geburtstage eingetragen.</li>';
+    // Keine Namen auf der Startseite: Zeichen direkt bei der Person auf dem Bild
+    const withPos = list.filter(b => b.pos >= 1 && b.pos <= 8).map(b => ({ b, ...bdNext(b) }));
+    const today = withPos.filter(x => x.days === 0).map(x => x.b), soon = withPos.filter(x => x.days > 0 && x.days <= 5);
+    const HAT = '<path d="M20 4L34 40H6z" fill="#ff6b8b" stroke="#2a1a10" stroke-width="2.5" stroke-linejoin="round"/><path d="M12 24h16M9 32h22" stroke="#ffd23f" stroke-width="3.5"/><circle cx="20" cy="5" r="4.5" fill="#ffd23f" stroke="#2a1a10" stroke-width="2"/><path d="M4 41q16 6 32 0" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>';
+    const GIFT = n => `<path d="M8 18h24v24H8z" fill="#7ad0ff" stroke="#2a1a10" stroke-width="2.5"/><path d="M6 12h28v8H6z" fill="#4da3ff" stroke="#2a1a10" stroke-width="2.5"/><path d="M20 12v30" stroke="#ff4d6d" stroke-width="5"/><path d="M20 12c-4-8-12-6-9-1 2 2 6 1 9 1zm0 0c4-8 12-6 9-1-2 2-6 1-9 1z" fill="#ff4d6d" stroke="#2a1a10" stroke-width="2"/><circle cx="33" cy="34" r="9" fill="#fff" stroke="#2a1a10" stroke-width="2.5"/><text x="33" y="38.5" text-anchor="middle" font-size="13" font-weight="800" font-family="system-ui,sans-serif" fill="#e1251b">${n}</text>`;
+    let hatHtml = today.map(b => { const [x, y] = HEADS[b.pos - 1]; return `<svg class="hat" viewBox="0 0 40 48" style="left:${x}%;top:${y}%" aria-label="Hat heute Geburtstag">${HAT}</svg>`; }).join("")
+      + soon.map(({ b, days }) => { const [x, y] = HEADS[b.pos - 1]; return `<svg class="gift" viewBox="0 0 44 48" style="left:${x}%;top:${y}%" aria-label="Hat in ${days} Tagen Geburtstag">${GIFT(days)}</svg>`; }).join("");
+    $("bdNote").innerHTML = today.length ? '<div class="bdcard"><b>Hurra, heute ist Geburtstag!</b><span>Alles Gueti!</span></div>' : "";
+    // Eigene Geburtstagsbilder (logo-bd-<platz>-<tage>.jpg, 0 = am Geburtstag) ersetzen das ganze Bild.
+    // Platz 7 und 8 teilen sich ein Bild. Fehlt ein Bild, bleiben Partyhut und Geschenk.
+    const first = today.length ? { b: today[0], days: 0 } : soon.slice().sort((a, b) => a.days - b.days)[0];
+    const slot = first ? (first.b.pos >= 7 ? "78" : String(first.b.pos)) + "-" + first.days : "";
+    const body = document.body, img = $("logo");
+    if (slot !== bdSlot) {
+      bdSlot = slot;
+      if (!slot) { delete body.dataset.bdimg; if (window.ezHeroSrc) img.src = window.ezHeroSrc; }
+      else { const bi = new Image(), v = img.getAttribute("src").split("?")[1] || ""; bi.onload = () => { if (bdSlot !== slot) return; body.dataset.bdimg = slot; if (!window.ezHeroSrc) window.ezHeroSrc = img.src; img.src = bi.src; renderBdays(); }; bi.src = `logo-bd-${slot}.jpg?${v}`; }
+    }
+    if (body.dataset.bdimg) hatHtml = "";
+    if ($("hats").dataset.h !== hatHtml) { $("hats").innerHTML = hatHtml; $("hats").dataset.h = hatHtml; }
+    $("hero").classList.toggle("bdtop", !!hatHtml && today.some(b => b.pos === 4 || b.pos === 5));
+    const key = today.map(b => b.name).join("|");
+    if (key !== bdShown) { bdShown = key; window.ezFx?.(today.length ? "geburtstag" : ""); }
+  }
+  $("bdForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const name = $("bdName").value.trim().slice(0, 30), date = $("bdDate").value, pos = +$("bdPos").value || 0;
+    if (!name || !/^\d{4}-\d{2}-\d{2}$/.test(date)) { $("bdMsg").textContent = "Bitte Name und Datum eingeben."; return; }
+    meta.bdays = [...bdOf(), { name, date, pos }]; saveMeta({ bdays: meta.bdays });
+    $("bdName").value = ""; $("bdDate").value = ""; $("bdPos").value = "0"; $("bdMsg").textContent = `${name} ist eingetragen.`; renderBdays();
+  });
+  $("bdList").addEventListener("click", e => {
+    const b = e.target.closest("[data-rmbd]"); if (!b) return;
+    const l = bdOf(); l.splice(+b.dataset.rmbd, 1); meta.bdays = l; saveMeta({ bdays: l }); renderBdays();
+  });
+  // Ganze Liste einfügen: pro Zeile Name und Datum (TT.MM.JJJJ), Reihenfolge = Platz von links auf dem Bild
+  $("bdPasteGo").addEventListener("click", () => {
+    const lines = $("bdPaste").value.split(/\n+/).map(l => l.trim()).filter(Boolean);
+    const out = [];
+    lines.forEach(l => {
+      const m = l.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/); if (!m) return;
+      const name = l.replace(m[0], "").replace(/^(kind\s*\d+|vatt?er|mutter|mami|papi)\s*/i, "").replace(/[-:,;]/g, " ").trim().split(/\s+/).slice(-1)[0];
+      if (!name) return;
+      out.push({ name, date: `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`, pos: out.length + 1 <= 8 ? out.length + 1 : 0 });
+    });
+    if (!out.length) { $("bdMsg").textContent = "Ich habe keine Zeile mit Name und Datum gefunden."; return; }
+    meta.bdays = out; saveMeta({ bdays: out }); $("bdPaste").value = "";
+    $("bdMsg").textContent = `${out.length} Geburtstage gespeichert, in dieser Reihenfolge von links auf dem Bild.`; renderBdays();
   });
 
   // ---------- Familie ----------

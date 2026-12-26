@@ -1,4 +1,4 @@
-import { firebaseConfig, appCheckSiteKey } from "./config.js?v=29";
+import { firebaseConfig, appCheckSiteKey } from "./config.js?v=31";
 
 const V = "13.4.0";
 const $ = id => document.getElementById(id);
@@ -54,10 +54,18 @@ function show(view) {
   $("f").hidden = !inList; $("chips").hidden = !inList; $("famBtn").hidden = !inList;
 }
 
+// Testdatum (nur dieses Gerät, nur Bild oben): localStorage ez-testdate = JJJJ-MM-TT
+const heroNow = () => { const t = localStorage.getItem("ez-testdate"); if (t && /^\d{4}-\d{2}-\d{2}$/.test(t)) { const [y, m, d] = t.split("-").map(Number); return new Date(y, m - 1, d, 12); } return new Date(); };
+{
+  const t = localStorage.getItem("ez-testdate");
+  if (t) { const [y, m, d] = t.split("-"); $("tdTxt").textContent = `Aktiv: Testdatum ${+d}.${+m}.${y}`; $("tdTxt").hidden = false; $("tdDate").value = t; $("tdBox").open = true; }
+  $("tdAuto").addEventListener("click", () => { localStorage.removeItem("ez-testdate"); location.reload(); });
+  $("tdSet").addEventListener("click", () => { const v = $("tdDate").value; if (!v) return; localStorage.setItem("ez-testdate", v); location.reload(); });
+}
 // Jahreszeit: Dekoration ums Familienbild, wechselt automatisch mit dem Datum.
 // Liegt ein eigenes Bild logo-winter.jpg / logo-fruehling.jpg / logo-sommer.jpg / logo-herbst.jpg im Ordner, wird es genommen.
 {
-  const m = new Date().getMonth() + 1;
+  const m = heroNow().getMonth() + 1;
   const pick = new URLSearchParams(location.search).get("jahreszeit");
   const season = ["winter", "fruehling", "sommer", "herbst"].includes(pick) ? pick : m <= 2 || m === 12 ? "winter" : m <= 5 ? "fruehling" : m <= 8 ? "sommer" : "herbst";
   document.body.dataset.season = season;
@@ -68,7 +76,7 @@ function show(view) {
 }
 // Festtage: An Festen wechselt das ganze Bild oben
 {
-  const now = new Date(), y = now.getFullYear(), md = (now.getMonth() + 1) * 100 + now.getDate();
+  const now = heroNow(), y = now.getFullYear(), md = (now.getMonth() + 1) * 100 + now.getDate();
   const easterOf = Y => { const a = Y % 19, b = Math.floor(Y / 100), c = Y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1; return new Date(Y, mo - 1, da); };
   const motherOf = Y => { const d = new Date(Y, 4, 1); return new Date(Y, 4, 1 + ((7 - d.getDay()) % 7) + 7); };
   const today = new Date(y, now.getMonth(), now.getDate());
@@ -821,7 +829,7 @@ async function start() {
   // Kopfpositionen auf dem Familienbild (Prozent), Platz 1–8 von links wie in der Liste des Nutzers.
   const HEADS = [[20.8, 21], [34.1, 20], [44.9, 20], [50.8, 4.5], [60.2, 7], [55.3, 26], [65.5, 35], [73.2, 35]];
   const bdOf = () => (Array.isArray(meta.bdays) ? meta.bdays : []).filter(b => b && b.name && /^\d{4}-\d{2}-\d{2}$/.test(b.date || ""));
-  const bdNext = b => { const t = new Date(); t.setHours(0, 0, 0, 0); const [y, m, d] = b.date.split("-").map(Number); let n = new Date(t.getFullYear(), m - 1, d); if (n < t) n = new Date(t.getFullYear() + 1, m - 1, d); return { days: Math.round((n - t) / 864e5), age: n.getFullYear() - y }; };
+  const bdNext = b => { const t = heroNow(); t.setHours(0, 0, 0, 0); const [y, m, d] = b.date.split("-").map(Number); let n = new Date(t.getFullYear(), m - 1, d); if (n < t) n = new Date(t.getFullYear() + 1, m - 1, d); return { days: Math.round((n - t) / 864e5), age: n.getFullYear() - y }; };
   const names = a => a.length === 1 ? a[0] : a.slice(0, -1).join(", ") + " und " + a[a.length - 1];
   let bdShown = "", bdSlot = null;
   // Neuer Tag (App über Mitternacht offen oder wieder geöffnet): Seite neu laden, damit Bild und Zeichen stimmen

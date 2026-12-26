@@ -297,3 +297,7 @@ select{font:inherit;font-size:16px;height:48px;border:1px solid var(--line);back
 @keyframes bob{50%{transform:translate(10%,-52%)}}
 @media(prefers-reduced-motion:reduce){.gift{animation:none}}
 .hero.bdtop{padding-top:calc(40px + env(safe-area-inset-top))}
+#tdBox input{width:100%;margin:6px 0}
+#tdBox button{margin-top:6px}
+.tdtxt{margin:6px 0;padding:6px 10px;border-radius:10px;background:#ffd23f;color:#2a1a10;font-weight:800}
+.tdtxt[hidden]{display:none}

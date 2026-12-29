@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Frässzettu</title>
+<meta name="description" content="Frässzettu: der gemeinsame Einkaufszettel der Familie">
+<meta name="author" content="Patric Zürcher">
+<meta name="theme-color" content="#d8232a">
+<meta property="og:title" content="Frässzettu">
+<meta property="og:description" content="Der gemeinsame Einkaufszettel für die Familie">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://zuerer.github.io/Einkaufszettel/">
+<meta property="og:image" content="https://zuerer.github.io/Einkaufszettel/vorschau.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Frässzettu">
+<link rel="manifest" href="manifest.webmanifest?v=58">
+<link rel="icon" href="favicon.png?v=58">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=58">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
+<link rel="stylesheet" href="style.css?v=58">
+</head>
+<body>
+<div class="hero" id="hero"><div class="wrap"><div class="lw" id="lw">
+<img class="logo" id="logo" src="logo-neutral.jpg?v=58" alt="Frässzettu" width="960" height="640"><script>try{const h=JSON.parse(localStorage.getItem("ez-hero"));if(/^data:image\//.test(h.src))document.getElementById("logo").src=h.src}catch(e){}</script><div class="season" id="season" aria-hidden="true"></div><div class="hats" id="hats"></div></div>
+</div></div>
+<header id="hdr"><div class="wrap">
+<div class="top">
+<h1>Frässzettu</h1>
+<p class="sub" id="sub">Was bruchemer?</p>
+</div>
+<form id="f" autocomplete="off" hidden>
+<div class="one">
+<input id="name" placeholder="Artikel, z.B. Milch" aria-label="Artikel" enterkeyhint="done" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="nameAc">
+<button id="micBtn" class="in" type="button" hidden aria-label="Artikel per Sprache eingeben"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Sprechen</span></button>
+<button id="scanBtn" class="in" type="button" aria-label="Produkt mit der Kamera erkennen"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Foto</span></button>
+<button id="clrBtn" class="clr" type="button" aria-label="Eingabe löschen">×</button>
+</div>
+<div class="torow" id="toRow">
+<label for="toSel" id="toLbl">Kommt auf die Liste</label>
+<input id="qty" placeholder="Menge" aria-label="Menge">
+<span class="topill" id="toPill"><span id="toIcon"></span><select id="toSel" aria-label="Kommt auf die Liste"></select></span>
+<button id="add" type="submit">Dazu</button>
+</div>
+<ul class="ac" id="nameAc" role="listbox" hidden></ul>
+</form>
+</div></header>
+<div class="hend" id="hend"></div>
+<main id="main"><div class="wrap">
+<section id="vLoad"><p class="center">Wird geladen …</p></section>
+<section id="vSetup" hidden>
+<h2 class="big">Fast fertig</h2>
+<p>Die App ist noch nicht mit der Datenbank verbunden. Trag die Firebase-Daten in <code>config.js</code> ein (siehe Anleitung).</p>
+</section>
+<section id="vStart" hidden>
+<h2 class="big">Willkommen!</h2>
+<button class="weg r" type="button" data-weg="join"><span class="k"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.5" cy="8" r="3.5"/><path d="M2 20c0-4 2.5-6.5 6.5-6.5s6.5 2.5 6.5 6.5"/><path d="M15.5 4.8a3.5 3.5 0 0 1 0 6.4M18 14c2.5.8 4 2.8 4 6"/></svg></span><span class="t"><b>In meine Familie</b><small>Einloggen oder mit einem Code beitreten</small></span><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+<button class="weg" type="button" data-weg="new"><span class="k"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9H3zM12 11v6M9 14h6"/></svg></span><span class="t"><b>Neue Familie erstellen</b><small>Eigener Zettel, eigenes Bild</small></span><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+<p id="startMe" class="small" hidden>Angemeldet als <b data-me></b><br><button class="link" type="button" data-out>Mit anderer Adresse anmelden</button></p>
+<p class="privl"><button class="link" type="button" data-priv>Datenschutz</button></p>
+</section>
+<section id="vLogin" hidden>
+<h2 class="big">Anmelden</h2>
+<p id="logTxt"></p>
+<button id="google" class="wide dark" type="button">Mit Google anmelden</button>
+<div class="or">oder per Mail-Link</div>
+<form id="mailForm" class="col">
+<input id="mail" type="email" inputmode="email" autocomplete="email" placeholder="deine@mailadresse.ch" aria-label="Mailadresse">
+<button class="wide" type="submit">Anmelde-Link senden</button>
+</form>
+<p id="mailMsg" class="msg" role="status"></p>
+<details id="pasteBox">
+<summary>Link aus der Mail hier einfügen</summary>
+<p class="small">Auf dem iPhone öffnet der Link in der Mail Safari statt dieser App. Halte den Link in der Mail lange gedrückt, wähle «Link kopieren» und füge ihn hier ein.</p>
+<form id="pasteForm" class="col">
+<input id="paste" placeholder="https://…" aria-label="Link aus der Mail">
+<button class="wide" type="submit">Anmelden</button>
+</form>
+</details>
+<button class="link zur" type="button" data-zur>‹ Zurück</button>
+<p class="privl"><button class="link" type="button" data-priv>Datenschutz</button></p>
+</section>
+<section id="vNew" hidden>
+<div id="nFam" hidden>
+<h2 class="big">Neue Familie</h2>
+<form id="newFam" class="col">
+<label for="newFamName">Wie heisst eure Familie?</label>
+<input id="newFamName" maxlength="40" placeholder="z.B. Familie Muster" autocomplete="off" enterkeyhint="done">
+<p class="lbl">Euer Bild <span class="small">(geht auch später)</span></p>
+<img id="newPic" src="logo-neutral.jpg?v=58" alt="Bild oben in der App" width="960" height="640">
+<button class="wide alt" id="newPicGo" type="button">Eigenes Bild wählen</button>
+<button class="wide" id="newFamGo" type="submit">Familie erstellen</button>
+</form>
+<p id="newFamMsg" class="msg" role="status"></p>
+</div>
+<div id="nCode" hidden>
+<h2 class="big">Familie beitreten</h2>
+<p>Den Code bekommst du von jemandem aus der Familie.</p>
+<form id="codeForm" class="col">
+<label for="codeIn">Code</label>
+<input id="codeIn" class="code" placeholder="ABCD-2345" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go">
+<button class="wide" id="codeGo" type="submit">Beitreten</button>
+</form>
+<p id="codeMsg" class="msg" role="status"></p>
+<div class="box newi"><b>Du wurdest per Mailadresse eingeladen?</b><p>Dann muss die Einladung auf diese Adresse lauten: <b id="newMe" data-me></b>. Sobald du dabei bist, erscheint der Zettel hier von selbst.</p><button class="link" id="newOut" type="button" data-out>Mit anderer Adresse anmelden</button></div>
+</div>
+<div id="nWait" hidden>
+<div class="uhr"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+<h2 class="big mid">Fast dabei</h2>
+<p class="mid">Deine Anfrage ist bei der Familie. Sobald jemand sie annimmt, erscheint der Zettel hier von selbst.</p>
+<button class="wide alt" id="waitNo" type="button">Anfrage zurückziehen</button>
+<p id="waitMsg" class="msg" role="status"></p>
+</div>
+<button class="link zur" id="nBack" type="button" data-zur>‹ Zurück</button>
+<p class="privl"><button class="link" type="button" data-priv>Datenschutz</button></p>
+</section>
+<section id="vList" hidden>
+<div id="bdNote" aria-live="polite"></div>
+<div class="tabs" id="tabs" role="group" aria-label="Listen"></div>
+<div class="lhead" id="lhead" hidden></div>
+<div id="over" hidden>
+<div class="ohead"><h2>Unsere Listen</h2><span id="overN"></span></div>
+<div class="grid" id="grid"></div>
+<button class="newl" id="newBtn" type="button">+ Neue Liste</button>
+<form class="newf" id="newForm" autocomplete="off" hidden><input id="newName" maxlength="30" placeholder="z.B. Apotheke" aria-label="Name der neuen Liste" enterkeyhint="done"><button type="submit">Anlegen</button></form>
+</div>
+<div class="bar"><span id="count"></span><button class="link" id="clear" type="button" hidden>Erledigte löschen</button></div>
+<ul id="open"></ul>
+<h2 id="doneH" hidden>Im Korb <span id="sum"></span></h2>
+<ul id="done"></ul>
+<details class="box" id="spentBox" hidden>
+<summary>Ausgaben <span id="spentMonth"></span></summary>
+<ul id="spent" class="spent"></ul>
+<p class="small pad">Preise trägst du bei abgehakten Artikeln ein. Mit «Erledigte löschen» wird der Einkauf gespeichert.</p>
+</details>
+<div class="empty" id="empty" hidden>
+<svg viewBox="0 0 120 90" aria-hidden="true"><path d="M8 14h14l12 46h58l10-34H28" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="42" cy="76" r="7" fill="currentColor"/><circle cx="84" cy="76" r="7" fill="currentColor"/></svg>
+Der Zettel ist leer. Tipp oben einen Artikel ein.
+</div>
+<p class="note" id="note"></p>
+</section>
+</div></main>
+<nav class="nav" id="nav" aria-label="Bereiche" hidden><div class="wrap">
+<button id="homeBtn" type="button" aria-current="page"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.5 11h10L20 7H6"/><circle cx="9" cy="19.5" r="1.2"/><circle cx="16" cy="19.5" r="1.2"/></svg><span>Zettel</span></button>
+<button id="recBtn" type="button"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6"/></svg><span>Rezepte</span></button>
+<button id="menuBtn" type="button"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span>Menüplan</span></button>
+<button id="famBtn" type="button"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.5" cy="8" r="3.5"/><path d="M2 20c0-4 2.5-6.5 6.5-6.5s6.5 2.5 6.5 6.5"/><path d="M15.5 4.8a3.5 3.5 0 0 1 0 6.4M18 14c2.5.8 4 2.8 4 6"/></svg><span>Familie</span></button>
+</div></nav>
+<section class="page" id="fam" aria-labelledby="famH" hidden>
+<div class="phead"><div class="wrap"><h2 id="famH">Einstellungen</h2></div></div>
+<div class="pb">
+<div id="reqs" aria-live="polite"></div>
+<details class="set" id="setFam">
+<summary><span class="si"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.5" cy="8" r="3.5"/><path d="M2 20c0-4 2.5-6.5 6.5-6.5s6.5 2.5 6.5 6.5"/><path d="M15.5 4.8a3.5 3.5 0 0 1 0 6.4M18 14c2.5.8 4 2.8 4 6"/></svg></span><span class="st"><b>Familie</b><small id="setFamT"></small></span></summary>
+<div class="sb">
+<div id="famSwitch" hidden><p class="lbl">Du bist in mehreren Familien. Anzeigen:</p><ul id="famSwList"></ul></div>
+<form id="famNameForm"><label for="famName">Name der Familie</label><div class="fn"><input id="famName" maxlength="40" autocomplete="off" enterkeyhint="done"><button type="submit">Speichern</button></div></form>
+<p class="lbl">Familienbild</p>
+<p class="small" id="picCh" hidden>Eure Bilder wechseln von selbst mit Jahreszeit, Fest und Geburtstag.</p>
+<div id="picForm"><img id="picNow" src="logo-neutral.jpg?v=58" alt="Aktuelles Bild oben in der App" width="960" height="640"><div><button type="button" class="wide" id="picGo">Bild wählen</button><button type="button" class="link" id="picDel" hidden>Bild entfernen</button></div><input id="picFile" type="file" accept="image/*" hidden></div>
+<p id="picMsg" class="msg" role="status"></p>
+<p class="lbl">Mitglieder</p>
+<p class="small">Alle hier können den Zettel sehen und bearbeiten.</p>
+<ul id="members"></ul>
+<form id="invForm" class="col">
+<label for="inv">Person einladen</label>
+<p class="small">Mit dieser Mailadresse meldet sich die Person an. Es braucht sie auch für WhatsApp.</p>
+<input id="inv" type="email" inputmode="email" autocomplete="off" placeholder="name@beispiel.ch" enterkeyhint="done">
+<div class="invb"><button class="wide" id="invWa" type="button">Per WhatsApp</button><button class="wide" id="invMail" type="button">Per Mail</button></div>
+</form>
+<p id="invMsg" class="msg" role="status"></p>
+<div id="codeBox" hidden>
+<p class="lbl">Euer Code</p>
+<p class="small" id="codeTxt"></p>
+<p class="code" id="codeNow" hidden></p>
+<div class="invb"><button class="wide" id="codeShare" type="button">Teilen</button><button class="wide alt" id="codeNew" type="button">Neuer Code</button></div>
+<p id="codeBoxMsg" class="msg" role="status"></p>
+</div>
+<details class="box" id="inst">
+<summary>Als App auf den Startbildschirm legen</summary>
+<div class="steps">
+<div><h3>iPhone (Safari)</h3><ol><li>Auf das Teilen-Symbol tippen (Quadrat mit Pfeil nach oben). Fehlt es, zuerst auf die drei Punkte tippen.</li><li><b>Zum Home-Bildschirm</b> wählen.</li><li><b>Hinzufügen</b> tippen.</li></ol></div>
+<div><h3>Android (Chrome)</h3><ol><li>Oben rechts auf die drei Punkte tippen.</li><li><b>App installieren</b> oder <b>Zum Startbildschirm hinzufügen</b> wählen.</li><li>Mit <b>Installieren</b> bestätigen.</li></ol></div>
+</div>
+<p class="small pad">Danach im neuen Symbol noch einmal anmelden.</p>
+</details>
+</div>
+</details>
+<details class="set" id="setTabs">
+<summary><span class="si"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></span><span class="st"><b>Listen</b><small id="setTabsT"></small></span></summary>
+<div class="sb">
+<ul id="tabList"></ul>
+<form id="tabForm" class="col">
+<label for="tabName">Neue Liste</label>
+<input id="tabName" placeholder="z.B. Apotheke" maxlength="30">
+<button class="wide" type="submit">Liste hinzufügen</button>
+</form>
+</div>
+</details>
+<details class="set" id="setNotif">
+<summary><span class="si"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/></svg></span><span class="st"><b>Hinweise</b><small id="setNotifT"></small></span></summary>
+<div class="sb">
+<p class="small">Wenn jemand etwas einträgt, siehst du es sofort in der App.</p>
+<button id="notifBtn" class="wide" type="button" hidden>Hinweise erlauben</button>
+<p id="notifMsg" class="small" role="status"></p>
+</div>
+</details>
+<details class="set" id="setMe">
+<summary><span class="si"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg></span><span class="st"><b>Konto</b><small id="meTxt"></small></span></summary>
+<div class="sb">
+<button id="logout" class="wide dark" type="button">Abmelden</button>
+</div>
+</details>
+<details class="tdb" id="tdBox"><summary>Datum zum Testen<span id="tdTxt" class="tdtxt" hidden></span></summary>
+<p class="small">Nur auf diesem Gerät und nur für das Bild oben (Geburtstage, Feste, Jahreszeiten). Einträge und Menüplan behalten das echte Datum.</p>
+<input id="tdDate" type="date" aria-label="Testdatum">
+<button id="tdSet" class="wide dark" type="button">Testdatum einstellen</button>
+<button id="tdAuto" class="wide" type="button">Datum wieder automatisch</button>
+</details>
+<p class="privl"><button class="link" type="button" data-priv>Datenschutz</button></p>
+<p class="dev">Created by Patric Zürcher</p>
+</div>
+</section>
+<dialog id="priv" aria-labelledby="privH">
+<form method="dialog" class="dhead"><h2 class="big" id="privH">Datenschutz</h2><button class="x" aria-label="Schliessen">×</button></form>
+<p>Frässzettu ist ein privater, gemeinsamer Einkaufszettel. Hier steht, welche Daten die App braucht, wer sie sieht und wie du sie löschen lässt. Es gibt keine Werbung und keine Besucherstatistik, und deine Daten werden nicht verkauft.</p>
+<h3>Verantwortlich</h3>
+<p>Patric Zürcher, Schweiz<br><a class="link" data-kontakt></a></p>
+<h3>Was gespeichert wird</h3>
+<ul>
+<li><b>Anmeldung:</b> deine Mailadresse, bei der Anmeldung mit Google auch Name und Profilbild deines Google-Kontos, dazu technische Angaben wie die IP-Adresse.</li>
+<li><b>Familie:</b> der Name eurer Familie, euer Familienbild, falls ihr eines wählt, und die Mailadressen aller Mitglieder. Wer eingeladen wird, dessen Mailadresse ist ab der Einladung gespeichert. Wer mit einem Code beitreten will, dessen Name und Mailadresse sieht diese Familie, bis die Anfrage beantwortet oder zurückgezogen ist.</li>
+<li><b>Inhalte:</b> Artikel, Mengen, Preise und Ausgaben, häufig gekaufte Artikel, Listen, Menüplan und Rezepte. Bei vielen Einträgen steht dabei, wer sie gemacht hat, bei Artikeln auch mit Mailadresse und Zeit.</li>
+<li><b>Geburtstage:</b> Namen und Daten, falls sie für eure Familie eingetragen wurden.</li>
+</ul>
+<p>Diese Daten braucht es, damit alle denselben Zettel sehen und die App funktioniert.</p>
+<h3>Wer die Daten sieht</h3>
+<p>Alle Mitglieder eurer Familie in der App sehen und bearbeiten dieselben Inhalte und sehen die Mailadressen der anderen. Andere Familien sehen davon nichts. Patric Zürcher kann als Betreiber den Namen jeder Familie und die Mailadressen der Mitglieder sehen, damit er die KI ein- und ausschalten kann. Technisch kann er auch auf die übrigen gespeicherten Daten zugreifen. Fremde haben keinen Zugriff.</p>
+<h3>Kamera, Mikrofon und KI</h3>
+<p>Kamera und Mikrofon laufen nur, wenn du sie startest. Die KI ist für neue Familien aus. Der Betreiber kann sie pro Familie einschalten. Nur wenn sie an ist, gehen diese Angaben zur Auswertung an die KI Gemini von Google:</p>
+<ul>
+<li>Fotos von Produkten und Rezepten sowie Sprachaufnahmen</li>
+<li>Rezepttexte und Gerichte, wenn du dazu die KI benutzt, und bei «Ideen» die Namen bisheriger Gerichte</li>
+<li>der Name eines neuen Artikels, wenn die App sein Regal nicht kennt. Das geschieht automatisch.</li>
+</ul>
+<p>Die App selbst speichert Fotos und Aufnahmen nicht. Google bewahrt Anfragen laut seinen Bedingungen eine begrenzte Zeit auf, um Missbrauch zu erkennen. Bitte fotografiere und sprich nichts Vertrauliches. Steht die KI nicht zur Verfügung, kann die Spracherkennung deines Browsers einspringen. Dann gilt der Datenschutz des Browser-Anbieters.</p>
+<h3>Beteiligte Dienste</h3>
+<p>Beim Kontakt mit diesen Diensten wird immer auch deine IP-Adresse übertragen.</p>
+<ul>
+<li><b>Google</b> (Firebase, Gemini, reCAPTCHA, Google Fonts): Anmeldung, Speicherung, KI und Schrift. reCAPTCHA prüft mit Angaben zu Gerät und Browser, dass kein Programm die App missbraucht. <a class="link" href="https://policies.google.com/privacy?hl=de" target="_blank" rel="noopener">Datenschutz von Google</a></li>
+<li><b>GitHub</b> (USA): liefert die Seiten der App aus und speichert dabei die IP-Adresse aus Sicherheitsgründen. <a class="link" href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">Datenschutz von GitHub</a></li>
+<li><b>jsDelivr:</b> liefert den Strichcode-Leser, sobald du die Kamera für ein Produkt öffnest.</li>
+<li><b>Open Food Facts</b> (Frankreich): erhält die Nummer eines gescannten Strichcodes und liefert den Produktnamen.</li>
+</ul>
+<p>Coop, Migros, Swissmilk und WhatsApp erhalten erst etwas, wenn du ihren Knopf antippst: den Namen des Artikels oder Gerichts, bei WhatsApp den Einladungstext mit der Mailadresse. Danach gelten deren eigene Bestimmungen.</p>
+<h3>Daten im Ausland</h3>
+<p>Die Daten können ausserhalb der Schweiz bearbeitet werden. Die Anmeldung läuft bei Google in den USA, andere Google-Dienste können Rechenzentren weltweit nutzen. Google und GitHub sind nach dem Datenschutzrahmen Schweiz–USA (Swiss-U.S. Data Privacy Framework) zertifiziert.</p>
+<h3>Auf deinem Gerät</h3>
+<p>Damit die App auch ohne Internet läuft, speichert der Browser eine Kopie der Inhalte, deine Anmeldung, das Familienbild und kleine Einstellungen wie die zuletzt benutzte Liste. Die Kopie kann nach dem Abmelden auf dem Gerät bleiben. Du entfernst sie, indem du im Browser die Website-Daten löschst.</p>
+<h3>Wie lange, und wie löschen</h3>
+<p>Die Inhalte bleiben, bis jemand aus der Familie sie löscht. Artikel, Rezepte und Menüs kannst du selbst löschen. Wer eine Familie verlässt oder entfernt wird, sieht nichts mehr, seine bisherigen Einträge bleiben aber stehen.</p>
+<p>Für das Löschen deines Kontos und aller Daten schreibst du an die Adresse oben. Bis alles auch aus den Sicherungen von Google verschwunden ist, kann es bis zu 180 Tage dauern.</p>
+<h3>Deine Rechte</h3>
+<p>Du kannst fragen, welche Daten über dich gespeichert sind, und sie berichtigen, herausgeben oder löschen lassen. Eine Mail genügt. Du kannst dich auch an den Eidgenössischen Datenschutz- und Öffentlichkeitsbeauftragten (EDÖB) wenden.</p>
+<p class="small">Stand: 29. Dezember 2026. Ändert sich die App, wird dieser Text angepasst.</p>
+<form method="dialog"><button class="wide">Schliessen</button></form>
+</dialog>
+<dialog id="crop" aria-labelledby="cropH">
+<form method="dialog" class="dhead"><h2 class="big" id="cropH">Familienbild</h2><button class="x" aria-label="Schliessen">×</button></form>
+<canvas id="cropCv" width="720" height="480"></canvas>
+<div id="cropRow"><label for="cropPos" id="cropLbl"></label><input id="cropPos" type="range" min="0" max="100"></div>
+<p id="cropMsg" class="msg" role="status"></p>
+<button id="cropOk" class="wide" type="button">Bild übernehmen</button>
+<button id="cropNo" class="wide dark" type="button">Abbrechen</button>
+</dialog>
+<dialog id="bdl" aria-labelledby="bdlH">
+<form method="dialog" class="dhead"><h2 class="big" id="bdlH">Geburtstage übernehmen?</h2><button class="x" aria-label="Schliessen">×</button></form>
+<p class="small" id="bdlTxt"></p>
+<ul id="bdlList"></ul>
+<p id="bdlMsg" class="msg" role="status"></p>
+<button id="bdlOk" class="wide" type="button">Übernehmen</button>
+<button id="bdlNo" class="wide dark" type="button">Abbrechen</button>
+</dialog>
+<section class="page" id="menu" aria-labelledby="menuH" hidden>
+<div class="phead"><div class="wrap"><h2 id="menuH">Menüplan</h2></div></div>
+<div class="pb">
+<div class="wnav"><button type="button" id="wPrev" aria-label="Vorherige Woche">‹</button><b id="wLbl"></b><button type="button" id="wNext" aria-label="Nächste Woche">›</button></div>
+<div class="wsum"><span id="wCnt"></span><span id="wOk" class="g"></span></div>
+<ul id="days" class="week"></ul>
+<input id="dayPhoto" type="file" accept="image/*" multiple hidden>
+<p id="menuMsg" class="msg" role="status"></p>
+<div class="mbtns"><button id="ideas" data-ki class="wide dark" type="button" aria-expanded="false" aria-controls="ideaPick">Ideen</button><button id="weekShop" class="wide" type="button">Woche auf Zettel</button></div>
+<div id="ideaPick" data-ki class="ipick" role="group" aria-labelledby="ideaLbl" hidden><p id="ideaLbl">Leere Felder füllen für:</p><div><button type="button" data-idea="m">Mittag</button><button type="button" data-idea="a">Abend</button><button type="button" data-idea="ma">Beides</button></div></div>
+<div id="menuUndo" class="mundo" hidden><span id="menuGone" role="status"></span><button type="button" id="menuBack">Rückgängig</button></div>
+</div>
+</section>
+<dialog id="meal" aria-labelledby="mealDay">
+<form method="dialog" class="dhead"><h2 class="big" id="mealDay"></h2><button class="x" aria-label="Schliessen">×</button></form>
+<div class="seg" id="mealSeg" role="group" aria-label="Mahlzeit"></div>
+<div class="acw"><input id="mealName" placeholder="Was gibt es?" aria-label="Gericht" autocomplete="off" maxlength="80" enterkeyhint="done"><ul class="ac" hidden></ul></div>
+<button type="button" id="mealRec" class="mrec" hidden></button>
+<div class="mb2"><button type="button" id="mealSave" class="mbook" hidden></button><button type="button" id="mealBook" class="mbook"></button></div>
+<p id="mealMsg" class="msg" role="status" hidden></p>
+<div class="mrow"><span>Für wie viele Personen?</span><span class="stp"><button type="button" data-pm="-1" aria-label="Weniger Personen">−</button><b id="mealP" aria-live="polite"></b><button type="button" data-pm="1" aria-label="Mehr Personen">+</button></span></div>
+<p class="mhl">Neues Rezept holen</p>
+<div class="mget"><button type="button" id="mealPhoto" data-ki></button><a id="mealSm" target="_blank" rel="noopener">Swissmilk</a></div>
+<button type="button" id="mealShop" class="wide"></button>
+<div class="mlk" id="mealLk"><button type="button" id="mealSwap"></button><button type="button" id="mealDel">Entfernen</button></div>
+</dialog>
+<dialog id="bookPick" aria-labelledby="bpT">
+<form method="dialog" class="dhead"><h2 class="big" id="bpT">Rezept wählen</h2><button class="x" aria-label="Schliessen">×</button></form>
+<p id="bpFor"></p>
+<div id="bpSearch"><input id="bpQ" type="search" placeholder="Rezept oder Zutat suchen" aria-label="Rezept oder Zutat suchen" autocomplete="off" enterkeyhint="search"></div>
+<div id="bpList"></div>
+</dialog>
+<section class="page" id="rec" aria-label="Rezepte" hidden>
+<div id="rz"></div>
+<input id="rzFile" type="file" accept="image/*" multiple hidden>
+<input id="rzImp" type="file" accept=".html,.htm,text/html" hidden>
+</section>
+<dialog id="scan" class="full">
+<div class="cam">
+<video id="vid" playsinline muted autoplay></video>
+<img id="still" alt="" hidden>
+<div class="frame"><span></span><span></span><span></span><span></span></div>
+<form method="dialog" class="ctop"><span class="ctitle" id="scanTitle">Produkt erkennen</span><button class="cx" aria-label="Schliessen">×</button></form>
+<div class="cbot">
+<p id="scanMsg" class="cmsg" role="status">Produkt in den Rahmen halten und auslösen. Strichcodes werden automatisch erkannt.</p>
+<div id="picks" class="chips2"></div>
+<div class="ctrl">
+<label class="cside" data-ki for="pick" aria-label="Bild aus der Galerie wählen"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg><span>Galerie</span></label>
+<input id="pick" type="file" accept="image/*" hidden>
+<button id="snap" data-ki class="shutter" type="button" aria-label="Foto aufnehmen und erkennen"><span></span></button>
+<span class="cside"></span>
+</div>
+</div>
+</div>
+</dialog>
+<div id="party" class="party" hidden aria-live="polite"><div class="pcard"><img id="partyPic" src="logo-neutral.jpg?v=58" alt=""><p class="ptitle">Alles erledigt!</p><p>Danke fürs Einkaufen.</p></div></div>
+<div id="toast" role="status"><span id="tmsg"></span><button id="undo" type="button">Rückgängig</button></div>
+<script type="module" src="app.js?v=58"></script>
+</body>
+</html>

@@ -19,17 +19,17 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Frässzettu">
-<link rel="manifest" href="manifest.webmanifest?v=65">
-<link rel="icon" href="favicon.png?v=65">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=65">
+<link rel="manifest" href="manifest.webmanifest?v=66">
+<link rel="icon" href="favicon.png?v=66">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=66">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
-<link rel="stylesheet" href="style.css?v=65">
+<link rel="stylesheet" href="style.css?v=66">
 </head>
 <body>
 <div class="hero" id="hero"><div class="wrap"><div class="lw" id="lw">
-<img class="logo" id="logo" src="logo-neutral.jpg?v=65" alt="Frässzettu" width="960" height="640"><script>try{const h=JSON.parse(localStorage.getItem("ez-hero"));if(/^data:image\//.test(h.src))document.getElementById("logo").src=h.src}catch(e){}</script><div class="season" id="season" aria-hidden="true"></div><div class="hats" id="hats"></div></div>
+<img class="logo" id="logo" src="logo-neutral.jpg?v=66" alt="Frässzettu" width="960" height="640"><script>try{const h=JSON.parse(localStorage.getItem("ez-hero"));if(/^data:image\//.test(h.src))document.getElementById("logo").src=h.src}catch(e){}</script><div class="season" id="season" aria-hidden="true"></div><div class="hats" id="hats"></div></div>
 </div></div>
 <header id="hdr"><div class="wrap">
 <div class="top">
@@ -96,7 +96,7 @@
 <label for="newFamName">Wie heisst eure Familie?</label>
 <input id="newFamName" maxlength="40" placeholder="z.B. Familie Muster" autocomplete="off" enterkeyhint="done">
 <p class="lbl">Euer Bild <span class="small">(geht auch später)</span></p>
-<img id="newPic" src="logo-neutral.jpg?v=65" alt="Bild oben in der App" width="960" height="640">
+<img id="newPic" src="logo-neutral.jpg?v=66" alt="Bild oben in der App" width="960" height="640">
 <button class="wide alt" id="newPicGo" type="button">Eigenes Bild wählen</button>
 <button class="wide" id="newFamGo" type="submit">Familie erstellen</button>
 </form>
@@ -126,6 +126,13 @@
 <button class="wide" id="freiGo" type="button" hidden>Familie erstellen</button>
 <button class="wide alt" id="freiNo" type="button">Anfrage zurückziehen</button>
 <p id="freiMsg" class="msg" role="status"></p>
+</div>
+<div id="nPers" hidden>
+<div class="uhr"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+<h2 class="big mid" id="persH"></h2>
+<p class="mid pt" id="persT"></p>
+<button class="wide alt" id="persNo" type="button">Anfrage zurückziehen</button>
+<p id="persMsg" class="msg" role="status"></p>
 </div>
 <button class="link zur" id="nBack" type="button" data-zur>‹ Zurück</button>
 <p class="privl"><button class="link" type="button" data-priv>Datenschutz</button><button class="link" type="button" data-agb>Nutzungsbedingungen</button></p>
@@ -173,7 +180,7 @@ Der Zettel ist leer. Tipp oben einen Artikel ein.
 <form id="famNameForm"><label for="famName">Name der Familie</label><div class="fn"><input id="famName" maxlength="40" autocomplete="off" enterkeyhint="done"><button type="submit">Speichern</button></div></form>
 <p class="lbl">Familienbild</p>
 <p class="small" id="picCh" hidden>Eure Bilder wechseln von selbst mit Jahreszeit, Fest und Geburtstag.</p>
-<div id="picForm"><img id="picNow" src="logo-neutral.jpg?v=65" alt="Aktuelles Bild oben in der App" width="960" height="640"><div><button type="button" class="wide" id="picGo">Bild wählen</button><button type="button" class="link" id="picDel" hidden>Bild entfernen</button></div><input id="picFile" type="file" accept="image/*" hidden></div>
+<div id="picForm"><img id="picNow" src="logo-neutral.jpg?v=66" alt="Aktuelles Bild oben in der App" width="960" height="640"><div><button type="button" class="wide" id="picGo">Bild wählen</button><button type="button" class="link" id="picDel" hidden>Bild entfernen</button></div><input id="picFile" type="file" accept="image/*" hidden></div>
 <p id="picMsg" class="msg" role="status"></p>
 <p class="lbl">Mitglieder</p>
 <p class="small">Alle hier können den Zettel sehen und bearbeiten.</p>
@@ -181,6 +188,7 @@ Der Zettel ist leer. Tipp oben einen Artikel ein.
 <form id="invForm" class="col">
 <label for="inv">Person einladen</label>
 <p class="small">Mit dieser Mailadresse meldet sich die Person an. Es braucht sie auch für WhatsApp.</p>
+<p class="small" id="persHin" hidden>Neue Personen sehen den Zettel, sobald der Betreiber sie freigegeben hat.</p>
 <input id="inv" type="email" inputmode="email" autocomplete="off" placeholder="name@beispiel.ch" enterkeyhint="done">
 <div class="invb"><button class="wide" id="invWa" type="button">Per WhatsApp</button><button class="wide" id="invMail" type="button">Per Mail</button></div>
 </form>
@@ -189,7 +197,7 @@ Der Zettel ist leer. Tipp oben einen Artikel ein.
 <p class="lbl">Euer Code</p>
 <p class="small" id="codeTxt"></p>
 <p class="code" id="codeNow" hidden></p>
-<div class="invb"><button class="wide" id="codeShare" type="button">Teilen</button><button class="wide alt" id="codeNew" type="button">Neuer Code</button></div>
+<div class="invb"><button class="wide" id="codeShare" type="button">Link teilen</button><button class="wide alt" id="codeNew" type="button">Neuer Code</button></div>
 <p id="codeBoxMsg" class="msg" role="status"></p>
 </div>
 <details class="box" id="inst">
@@ -245,14 +253,16 @@ Der Zettel ist leer. Tipp oben einen Artikel ein.
 <h3>Was gespeichert wird</h3>
 <ul>
 <li><b>Anmeldung:</b> deine Mailadresse, bei der Anmeldung mit Google auch Name und Profilbild deines Google-Kontos, dazu technische Angaben wie die IP-Adresse.</li>
-<li><b>Familie:</b> der Name eurer Familie, euer Familienbild, falls ihr eines wählt, und die Mailadressen aller Mitglieder. Wer eingeladen wird, dessen Mailadresse ist ab der Einladung gespeichert. Wer mit einem Code beitreten will, dessen Name und Mailadresse sieht diese Familie, bis die Anfrage beantwortet oder zurückgezogen ist. Braucht eine neue Familie die Freigabe des Betreibers, sieht er den gewünschten Namen, deine Mailadresse und das Datum, bis die Familie erstellt oder die Anfrage zurückgezogen ist.</li>
+<li><b>Familie:</b> der Name eurer Familie, euer Familienbild, falls ihr eines wählt, und die Mailadressen aller Mitglieder. Wer eingeladen wird, dessen Mailadresse ist ab der Einladung gespeichert. Wer mit einem Code beitreten will, dessen Name und Mailadresse sieht diese Familie, bis die Anfrage beantwortet oder zurückgezogen ist.</li>
+<li><b>Freigabe neuer Personen:</b> Nimmt deine Familie jemanden auf, muss der Betreiber die Person zuerst freigeben. Dafür sieht er ihre Mailadresse, den Namen der Familie, die Mailadresse des Mitglieds, das sie aufnehmen will, und das Datum. Die Familie und die Person selbst sehen diese Anfrage auch. Sie wird gelöscht, sobald die Person freigegeben ist oder jemand die Anfrage zurückzieht. Lehnt der Betreiber ab, bleibt sie gespeichert, bis die Familie, die Person oder er sie löscht.</li>
+<li><b>Freigabe neuer Familien:</b> Braucht eine neue Familie die Freigabe des Betreibers, sieht er den gewünschten Namen, deine Mailadresse und das Datum, bis die Familie erstellt oder die Anfrage zurückgezogen ist.</li>
 <li><b>Betrieb:</b> die letzten Umstellungen des Betreibers. Darin kann der Name eurer Familie stehen. Das sieht nur er.</li>
 <li><b>Inhalte:</b> Artikel, Mengen, Preise und Ausgaben, häufig gekaufte Artikel, Listen, Menüplan und Rezepte. Bei vielen Einträgen steht dabei, wer sie gemacht hat, bei Artikeln auch mit Mailadresse und Zeit.</li>
 <li><b>Geburtstage:</b> Namen und Daten, falls sie für eure Familie eingetragen wurden.</li>
 </ul>
 <p>Diese Daten braucht es, damit alle denselben Zettel sehen und die App funktioniert.</p>
 <h3>Wer die Daten sieht</h3>
-<p>Alle Mitglieder eurer Familie in der App sehen und bearbeiten dieselben Inhalte und sehen die Mailadressen der anderen. Andere Familien sehen davon nichts. Patric Zürcher kann als Betreiber den Namen jeder Familie und die Mailadressen der Mitglieder sehen, damit er die KI ein- und ausschalten und eine Familie sperren kann. Technisch kann er auch auf die übrigen gespeicherten Daten zugreifen. Fremde haben keinen Zugriff.</p>
+<p>Alle Mitglieder eurer Familie in der App sehen und bearbeiten dieselben Inhalte und sehen die Mailadressen der anderen. Andere Familien sehen davon nichts. Patric Zürcher kann als Betreiber den Namen jeder Familie und die Mailadressen der Mitglieder sehen, damit er die KI ein- und ausschalten, neue Personen freigeben und eine Familie sperren kann. Technisch kann er auch auf die übrigen gespeicherten Daten zugreifen. Fremde haben keinen Zugriff.</p>
 <h3>Kamera, Mikrofon und KI</h3>
 <p>Kamera und Mikrofon laufen nur, wenn du sie startest. Die KI ist für neue Familien aus. Der Betreiber kann sie pro Familie einschalten. Nur wenn sie an ist, gehen diese Angaben zur Auswertung an die KI Gemini von Google:</p>
 <ul>
@@ -280,7 +290,7 @@ Der Zettel ist leer. Tipp oben einen Artikel ein.
 <p>Für das Löschen deines Kontos und aller Daten schreibst du an die Adresse oben. Bis alles auch aus den Sicherungen von Google verschwunden ist, kann es bis zu 180 Tage dauern.</p>
 <h3>Deine Rechte</h3>
 <p>Du kannst fragen, welche Daten über dich gespeichert sind, und sie berichtigen, herausgeben oder löschen lassen. Eine Mail genügt. Du kannst dich auch an den Eidgenössischen Datenschutz- und Öffentlichkeitsbeauftragten (EDÖB) wenden.</p>
-<p class="small">Stand: 29. Dezember 2026. Ändert sich die App, wird dieser Text angepasst.</p>
+<p class="small">Stand: 1. Januar 2027. Ändert sich die App, wird dieser Text angepasst.</p>
 <form method="dialog"><button class="wide">Schliessen</button></form>
 </dialog>
 <dialog id="agb" class="lang" aria-labelledby="agbH">
@@ -410,7 +420,7 @@ Der Zettel ist leer. Tipp oben einen Artikel ein.
 </div>
 </div>
 </dialog>
-<div id="party" class="party" hidden aria-live="polite"><div class="pcard"><img id="partyPic" src="logo-neutral.jpg?v=65" alt=""><p class="ptitle">Alles erledigt!</p><p>Danke fürs Einkaufen.</p></div></div>
+<div id="party" class="party" hidden aria-live="polite"><div class="pcard"><img id="partyPic" src="logo-neutral.jpg?v=66" alt=""><p class="ptitle">Alles erledigt!</p><p>Danke fürs Einkaufen.</p></div></div>
 <section id="halt" hidden><div><h2 class="big mid" id="haltH"></h2><p class="mid" id="haltT" role="status"></p><p class="mid"><button class="link" type="button" data-out>Abmelden</button></p></div></section>
 <section id="zust" aria-labelledby="zustH" hidden><div>
 <h2 class="big" id="zustH">Kurz bestätigen</h2>
@@ -421,6 +431,6 @@ Der Zettel ist leer. Tipp oben einen Artikel ein.
 <p class="mid"><button class="link" type="button" data-out>Abmelden</button></p>
 </div></section>
 <div id="toast" role="status"><span id="tmsg"></span><button id="undo" type="button">Rückgängig</button></div>
-<script type="module" src="app.js?v=65"></script>
+<script type="module" src="app.js?v=66"></script>
 </body>
 </html>
